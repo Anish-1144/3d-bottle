@@ -1,0 +1,10453 @@
+GET STARTED POINTS
+
+
+Shipment Types  -  3 types.
+
+Outbound - SMARTT account holder send shipment from their address to their customer address.
+
+
+Inbound - Like return shipment or getting shipment item from Customer to SMARTT Account holder’s address.
+
+
+
+Third Party - SMARTT account holder may be shipper, consignee or biller. Based on TERM Selected.
+
+
+    2 . TERM
+
+        Each shipment type has different terms.
+
+
+Outbound
+
+TERMID=2 -  CSS Bills My Company Discounted Rates
+TERMID=3 -  CSS Bills My Customer
+TERMID=4 -  Regular Prepaid: Carrier Bills Shipper Regular Rates/Terms
+TERMID=5  - Regular Collect: Carrier Bills Consignee Regular Rates/Terms
+
+Inbound
+
+TERMID=2 - CSS Bills My Company Discounted Rates
+TERMID=5 - Regular Collect: Carrier Bills Consignee Regular Rates/Terms
+
+
+Third Party
+
+TERMID=6 - 3rd Party: CSS Bills My Company Discounted Rates (I am neither The Shipper Nor The Consignee)
+TERMID=9 - 3rd Party: CSS Bills The 3rd Party Specified In Bill To Box
+TERMID=10 - Regular 3rd Party: Carrier Bills The 3rd Party Specified In Bill To Box
+
+
+**** REGULAR PREPAID/REGULAR COLLECT -  CSS/SMARTT Shipping is not responsible for these shipments.
+
+Api developers do not need to use these (4, 5, 9, 10) termids.
+
+
+
+
+There is no fixed flow to follow. Mainly you will need ‘GetShipperInfo’, 'GetCarrierRates', 'CreateDispatch' and 'CancelShipment' api methods.  
+
+To fill up required details in it, there are other supportive methods. Below is a generalized flow. Please go through it.
+
+
+1. Use GetCarrierRates api method to get rates based on shipment basic details.
+
+It needs product id, packageid, termid, servicesIds (optional).
+
+
+You can get the first 10 productids, packageids from GetShipperInfo api method along with other basic details of that account.
+
+To get all products and packages ids, use separate methods developed for it, GetAllProducts and GetAllPackages.
+
+
+
+2.   After getting rates, use CreateDispatch api method to book a shipment with SMARTT Shipping.
+
+
+To avoid duplicate generation of customer details, use GetAllCustomers api method with 'search' query string, & get existing customer, (compare returned results with the one you are going to send in shipment booking.)
+
+And if match is correct, you should pass CustomerId as well in CreateDispatch request body. If there is no match with GetAllCustomers results, then pass 0 as CustomerId, so that  CreateDispatch request will generate new customer in your account with provided details.
+
+
+3. You can cancel that shipment using CancelShipment api method.
+
+
+
+
+
+Example Code
+
+
+PHP Sample Code
+
+<?php
+ini_set('display_errors',1);
+error_reporting(E_ALL);
+ function _getApiRequest($gatewayUrl , $method = 'POST' , $requestString)
+ {
+   $apiKey = 'YOUR-APIKEY';
+   $headers = array(
+     'APIKEY: '.$apiKey,
+     'Content-Type: application/json',
+  );
+   $ch = curl_init();
+   curl_setopt($ch, CURLOPT_URL,$gatewayUrl);
+   curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 30);
+   curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+   curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+   curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+   curl_setopt($ch, CURLOPT_HEADER, 0);
+   curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
+   curl_setopt($ch, CURLOPT_POSTFIELDS, $requestString);
+   curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+   curl_setopt($ch, CURLOPT_POST, 1);
+   $data = curl_exec($ch);
+   if (!($data)) {
+      print_r('Request Timeout.');
+   }
+   curl_close($ch);
+   unset($ch);
+   return $data;
+ }
+
+$getUrl = 'https://api.sandbox.smarttshipping.ca/api/carrierapi/GetShipperInfo';
+$data_get = _getApiRequest($getUrl,'GET',"");
+print_r(json_decode($data_get,true));
+exit;
+?>
+
+
+
+SAMPLE JSON BODY FOR GET CARRIER RATES AND CREATE DISPATCH
+
+
+GetCarrierRates json sample (right click & open in new tab)
+
+CreateDispatch-JSON-Sample (right click & open in new tab)
+
+
+Download POSTMAN collection for GetShippingInfo, GetCarrierRates, CreateDispatch methods etc.  (right click & open in new tab)
+
+
+API  : GetShipperInfo
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierapi/GetShipperInfo
+
+
+Request Parameters :
+
+
+Header :
+
+apikey =  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Response Parameter:
+
+
+
+Name
+
+Type
+
+Length
+
+
+Success
+
+bool
+
+
+
+Consignees
+
+Complex type (ShipmentCustomer)
+
+
+
+Id
+
+int
+
+
+
+Name
+
+string
+
+Max 100
+
+
+State
+
+string
+
+Max 50
+
+
+Country
+
+string
+
+Max 50
+
+
+Email
+
+string
+
+Max 500
+
+
+PostalCode
+
+string
+
+Max 7
+
+
+Telephone
+
+String
+
+10
+
+
+
+
+
+
+Packages
+
+Complex type (Packages)
+
+
+
+PackageId
+
+int
+
+
+
+PackageName
+
+string
+
+Max 100
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Products
+
+Complex type (Products)
+
+
+
+ProductId
+
+
+int
+
+
+
+ProductName
+
+string
+
+Max 100
+
+
+FrieghtCharges
+
+Complex type
+
+
+
+TermId
+
+int
+
+
+
+TermName
+
+string
+
+
+
+
+
+
+
+ShipmentTypes
+
+
+
+
+Id
+
+Int
+
+
+
+Name
+
+String
+
+
+
+
+
+API Response Sample of Json
+
+
+{
+
+    "Success": true,
+
+    "Consignees": [
+
+        {
+
+            "Id": 21719,
+
+            "Name": "AJAY PUNDIR",
+
+            "State": "AB",
+
+            "Country": "Canada",
+
+            "Email": "ajay@beyondroot.com",
+
+            "Telephone": "7827654072",
+
+            "PostalCode": "35801",
+
+            "City": "EDMONTON"
+
+        }
+
+    ],
+
+    "Packages": [
+
+        {
+
+            "PackageId": 3127,
+
+            "PackageName": "BAGS"
+
+        }
+
+    ],
+
+    "Products": [
+
+        {
+
+            "ProductId": 822,
+
+            "ProductName": "DG"
+
+        }
+
+    ],
+
+    "FrieghtCharges": [
+
+        {
+
+            "TermId": 2,
+
+            "TermName": "CSS Bills My Company Discounted Rates"
+
+        }
+
+    ],
+
+    "ShipmentTypes": [
+
+        {
+
+            "Id": 1,
+
+            "Name": "Outbound"
+
+        }
+
+    ],
+
+
+"Services": [
+
+        {
+
+            "ServiceId": 1,
+
+            "ServiceName": "Inside Pick-up",
+
+            "IsSelected": false
+
+        },
+
+],
+
+
+
+API  : GetCarrierRates
+
+Method Type : POST
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierapi/GetCarrierRates
+
+
+Request Parameters :
+
+
+Header :
+
+    1. apikey =  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+Name
+
+Type
+
+Required
+
+ShipmentCustomers
+
+Complex Type ShipmentCustomers
+
+
+CustomerId
+
+int
+
+
+Name
+
+String
+
+Required if CustomerId = 0, (Max 100 limit)
+
+CityId
+
+int
+
+Required if CustomerId = 0
+
+City
+
+string
+
+Optional - Considered if CityId is 0 or Invalid. It will return error if not match exact city in SMARTT.
+
+Email
+
+string
+
+Required if CustomerId = 0, (Max 500 limit)
+
+CountryId
+
+int
+
+Required if CustomerId = 0
+
+StateId
+
+int
+
+Required if CustomerId = 0
+
+State
+
+string
+
+TWO character state code. For e.g AB for Alberta
+
+Phone
+
+String
+
+Required if CustomerId = 0, Length 10 character
+
+Address
+
+string
+
+Required if CustomerId = 0, Max 100 limit
+
+PostalCode
+
+string
+
+Required if CustomerId = 0, max 7 character
+
+IsShipFrom
+
+bool
+
+Required
+
+Note :
+
+We are checking only in Third Party when we have TermId =  6,10
+
+We check only the value if IsShipfrom = true (means Customer will be use as shipment shipper.)
+
+IsBillTo
+
+bool
+
+Yes
+
+Note :
+
+We are checking only in Third Party when we have TermId =  9,10
+
+We check only the value if IsBillTO = true (means Customer will be use as BillToCustomer.)
+
+
+ShipmentItems
+
+Complex Type ShipmentItems
+
+
+Quantity
+
+int
+
+Yes , Min 1 value
+
+Width
+
+int
+
+Yes , Min 1 value
+
+Length
+
+int
+
+Yes  ,Min 1 value
+
+Height
+
+Int
+
+Yes ,Min 1 value
+
+Weight
+
+int
+
+Yes (In case of multiple quantities, Set Total Weight value in this field. ), Min 1 value
+
+PackageId
+
+int
+
+Yes  (Get this PackageId from GetAllPackages or GetShipperInfo method for your account)
+
+ProductId
+
+Int
+
+Yes (Get this ProductId from GetAllProducts or GetShipperInfo method for your account)
+
+IsStackable
+
+bool
+
+Yes
+
+IsSpecialHandling
+
+bool
+
+Optional.
+
+IsDangerous
+
+bool
+
+No
+
+Cubic
+
+
+int
+
+No
+
+Note-
+
+We are checking only  when we have IsCubic=  True
+
+
+ShipmentContainsDGItems
+
+Complex Type ShipmentContainsDGItems
+
+Yes (if IsDangerous=true)
+
+DGProductID
+
+Int
+
+Yes (if IsDangerous=true)
+
+DGWeight
+
+Double
+
+Yes (if IsDangerous=true)
+
+Weight And Measure Unit
+
+
+
+IsImperial
+
+bool
+
+Yes
+
+
+Note: If IsImperial=true then Weightunit =lb and Measureunit =inches otherwise Weightunit =kg and
+
+Measureunit =cms
+
+Iscubic
+
+bool
+
+No
+
+FrieghtCharges
+
+
+
+TermId
+
+Int
+
+Yes,     Accepted values (2,3,4,5,6,9,10)
+
+
+TermID and Term name as below.
+
+2 =        CSS Bills My Company Discounted Rates
+
+
+3 =        CSS Bills My Customer
+
+
+4 =        Regular Prepaid: Carrier Bills Shipper Regular Rates/Terms
+
+
+5 =        Regular Collect: Carrier Bills Consignee Regular Rates/Terms
+
+
+6 =        3rd Party: CSS Bills My Company Discounted Rates (I am neither The Shipper Nor The Consignee)
+
+
+9 =        3rd Party: CSS Bills The 3rd Party Specified In Bill To Box
+
+
+10 =        Regular 3rd Party: Carrier Bills The 3rd Party Specified In Bill To Box
+
+
+ShipmentType
+
+
+
+ShipmentTypeId
+
+Int
+
+Yes  Accepted values (1,2,3)
+
+
+1 = Outbound
+
+2 = Inbound
+
+3 = ThirdParty
+
+
+Other Information
+
+
+
+RateResultTypeId
+
+Int
+
+No.  This is an optional field.
+
+Accepted values (1, 2, 3, 4, 5)
+
+1 for LTL results.
+2 for Courier results.
+
+3 for LTL And Courier results.
+
+4 for LTL And Courier & SKID results.
+
+5 for Only SKID results.
+
+
+DeclaredValue
+
+decimal
+
+
+SaturdayDelivery
+
+bool
+
+
+NoSignatureRequired
+
+bool
+
+
+ResidentialSignature
+
+bool
+
+
+AdultSignatureRequired
+
+bool
+
+Optional. Only supports few API Carriers. Purolator, Loomis, Canpar . Carrier results will be filter out if true is passed
+
+ProofofAgeRequired18
+
+bool
+
+Optional. Canada Post only. Carrier results will be filter out if true is passed
+
+ProofofAgeRequired19
+
+bool
+
+Optional. Canada Post only. Carrier results will be filter out if true is passed
+
+ProofofAgeRequired21
+
+bool
+
+Optional. Canada Post only. Carrier results will be filter out if true is passed
+
+IsReturnShipment
+
+bool
+
+
+SpecialHandling
+
+bool
+
+
+DirectDelivery
+
+bool
+
+
+DropOff
+
+bool
+
+
+Fragile
+
+bool
+
+
+QueryTimeout
+
+integer
+
+Optional.  Specify timeout in seconds & it will end calculation in timeout period and response back calculated rates in that duration.
+
+IsAllServices
+
+bool
+
+Yes
+
+Note: If IsAllServices= false then show only default services of carrier otherwise show all services of carrier
+
+RequestedCurrency
+
+String
+
+Optional. Accepts 3 Character Currency code. For.e.g CAD or USD.
+
+
+You will get carrier rates in that currency.  
+
+If you don’t pass, then rates will be either in CAD or USD and you will see “Currency” field in those rates response list.
+
+ 
+
+Services
+
+Complex Type(Services Array)
+
+
+ServiceId
+
+int
+
+(Get this ServiceId from GetShipperInfo method)
+
+IsSelected
+
+bool
+
+Note: If IsSelected= true then show those carries which support this service
+
+
+
+Response Parameter-
+
+
+Name
+
+Type
+
+
+Success
+
+bit
+
+
+Carriers
+
+
+
+CarrierId
+
+int
+
+
+CarrierName
+
+string
+
+Name of Carrier service provider
+
+TransitDays
+
+string
+
+(Business Days - Excludes Day of Pick Up. Not Guaranteed)
+
+ServiceName
+
+string
+
+Available in a few carriers. For e.g Ground Service or Express etc..
+
+Price
+
+double
+
+
+APIRatesEnabled
+
+bool
+
+
+APIDispatchEnabled
+
+bool
+
+
+APIDocumentEnabled
+
+bool
+
+
+Message
+
+String
+
+Any special message from Carrier.
+
+IsPriceInUsd
+
+bool
+
+This will be True if rates of this carrier is in USD.
+
+PickupAvailableFromDate
+
+Date
+
+You can book pickup only after this date.
+
+Currency
+
+String
+
+3 Char currency codes. For e.g  USD or CAD
+
+
+
+API Request Sample
+
+
+If we are using POSTMAN we can paste this request directly to get response. Parameters starting with // are commented and we can use this by un-comment these.
+
+
+{
+
+        "IsImperial": false,
+
+        "ShipmentItems": [
+
+                {
+
+                        "Quantity": 1,
+
+                        "Width": 12,
+
+                        "Length": 12,
+
+                        "Height": 12,
+
+                        "Weight": 12,
+
+                        "PackageId": 6179,
+
+                        "ProductId": 3077,
+
+                        "IsStackable": true,
+
+                        "IsDangerous": false,
+
+                        "ShipmentContainsDGItems": []
+
+                }
+
+        ],
+
+        "TermId": 2,
+
+        "ShipmentCustomers": [
+
+                {
+
+                        "CustomerId": 0,
+
+                        "CityId": 1,
+
+                        "StateId": 1,
+
+                        "countryId": 1,
+
+                        "Name": "Sanket",
+
+                        "PostalCode": "T1Y1A1",
+
+                        "IsShipFrom": false
+
+                }
+
+        ],
+
+        "Services": [
+
+                {
+
+                        "ServiceId": 15,
+
+                        "IsSelected": false
+
+                }
+
+        ],
+
+        "ShipmentTypeId": 1,
+
+        "IsAllServices": false,
+
+        "Fragile": false,
+
+        "SaturdayDelivery": false,
+
+        "NoSignatureRequired": false,
+
+        "ResidentialSignature": false,
+
+        "SpecialHandling": false,
+
+        "IsReturnShipment": false,
+
+        "DeclaredValue": 0,
+
+        "DropOff": false
+
+}
+
+
+
+Example-2 (without CityId, Passing City name in “City” field)
+
+
+{
+
+        "IsImperial": false,
+
+        "ShipmentItems": [
+
+                {
+
+                        "Quantity": 1,
+
+                        "Width": 12,
+
+                        "Length": 12,
+
+                        "Height": 12,
+
+                        "Weight": 12,
+
+                        "PackageId": 6179,
+
+                        "ProductId": 3077,
+
+                        "IsStackable": true,
+
+                        "IsDangerous": false,
+
+                        "ShipmentContainsDGItems": []
+
+                }
+
+        ],
+
+        "TermId": 6,
+
+        "ShipmentCustomers": [
+
+                {
+
+                        "CustomerId": 0,
+
+                        "CityId": 0,"City": "CALGARY",
+
+                        "StateId": 1,
+
+                        "countryId": 1,
+
+                        "Name": "Baljeet",
+
+                        "PostalCode": "T1Y1A1",
+
+                        "IsShipFrom": false
+
+                },
+
+                {
+
+                        "CustomerId": 0,
+
+                        "CityId": 0,"City": "EDMONTON",
+
+                        "StateId": 0,"State": "AB",
+
+                        "countryId": 1,
+
+                        "Name": "Baljeet",
+
+                        "PostalCode": "T6E2E3",
+
+                        "IsShipFrom": true,
+
+                        "IsBillTo": false
+
+                }
+
+        ],
+
+        "Services": [
+
+                {
+
+                        "ServiceId": 15,
+
+                        "IsSelected": false
+
+                }
+
+        ],
+
+        "ShipmentTypeId": 3,
+
+        "IsAllServices": false,
+
+        "Fragile": false,
+
+        "SaturdayDelivery": false,
+
+        "NoSignatureRequired": false,
+
+        "ResidentialSignature": false,
+
+        "SpecialHandling": false,
+
+        "IsReturnShipment": false,
+
+        "DeclaredValue": 0,
+
+        "DropOff": false
+
+}
+
+
+
+
+API Response Sample
+
+{
+
+    "Success": true,
+
+    "Response": [
+
+        {
+
+            "CarrierId": 5498,
+
+            "CarrierName": "UPS",
+
+            "TransitDays": 1,
+
+            "ServiceName": "UPS Standard",
+
+            "Price": 33.42
+
+        },
+
+        {
+
+            "CarrierId": 4493,
+
+            "CarrierName": "LOOMIS",
+
+            "TransitDays": 1,
+
+            "ServiceName": "Loomis Ground",
+
+            "Price": 11.33
+
+        },
+
+        {
+
+            "CarrierId": 2489,
+
+            "CarrierName": "PUROLATOR",
+
+            "TransitDays": 1,
+
+            "ServiceName": "Purolator Ground",
+
+            "Price": 36.6
+
+        }
+
+    ]
+
+}
+
+
+
+API  : CreateDispatch
+
+Method Type : POST
+
+Request Header : apikey
+
+Url :  https://api.smarttshipping.ca/api/carrierapi/CreateDispatch
+
+
+Request Parameters :
+
+
+Header :
+
+    1. apikey =  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+INPUT PARAMETERS
+
+Name
+
+Type
+
+Required
+
+ShipmentId
+
+Int
+
+NO
+
+Note-
+
+ShipmentId is required only when we dispatch any saved shipment .
+
+ShipmentCustomers
+
+Complex Type ShipmentCustomer
+
+
+CustomerId
+
+int
+
+
+Name
+
+string
+
+Required if CustomerId = 0, Max 100 limit
+
+CityId
+
+int
+
+Required if CustomerId = 0
+
+City
+
+string
+
+Optional - Considered if CityId is 0 or Invalid. It will return an error if it does not match the exact city in SMARTT.
+
+Email
+
+string
+
+Required if CustomerId = 0, Max 500 limit
+
+CountryId
+
+string
+
+Required if CustomerId = 0.
+Example values. 1 for Canada, 2 for USA
+
+StateId
+
+string
+
+Required if CustomerId = 0
+
+State
+
+string
+
+TWO character state code. For e.g AB for Alberta.
+
+Optional - Considered if StateId is 0 or Invalid. It will return an error if it does not match the exact state abbv. in SMARTT.
+
+Example values as AB, BC, ON
+
+Phone
+
+string
+
+Required if CustomerId = 0, Length 10 char
+
+Address
+
+string
+
+Required if CustomerId = 0, Max 100 limit
+
+PostalCode
+
+string
+
+Required if CustomerId = 0, Max 7 and Min 5
+
+IsBillTo
+
+bool
+
+Yes
+
+Note :
+
+We are checking only in Third Party when we have TermId =  9,10
+
+We check only the value if IsBillTO = true (means Customer will be use as BillToCustomer.)
+
+IsShipFrom
+
+bool
+
+Yes
+
+Note :
+
+We are checking only in Third Party when we have TermId =  6,10
+
+We check only the value if IsShipfrom = true (means Customer will be use as shipment shipper.)
+
+ShipmentItems
+
+Complex Type ShipmentItems
+
+
+Quantity
+
+int
+
+Yes ,Min 1 value
+
+Width
+
+int
+
+Yes ,Min 1 value
+
+Length
+
+int
+
+Yes  ,Min 1 value
+
+Height
+
+Int
+
+Yes ,Min 1 value
+
+Weight
+
+int
+
+Yes , Min 1 value
+
+PackageId
+
+int
+
+Yes
+
+ProductId
+
+Int
+
+Yes
+
+IsStackable
+
+bool
+
+Yes
+
+IsSpecialHandling
+
+bool
+
+Optional.
+
+IsDangerous
+
+
+
+Cubic
+
+
+int
+
+No
+
+Note-
+
+We are checking only  when we have IsCubic=  True
+
+
+ShipmentContainsDGItems
+
+Complex Type ShipmentContainsDGItems
+
+Yes (if IsDangerous=true)
+
+DGProductID
+
+Int
+
+Yes (if IsDangerous=true)
+
+DGWeight
+
+Double
+
+Yes (if IsDangerous=true)
+
+Weight And Measure Unit
+
+
+
+IsImperial
+
+bool
+
+Yes
+
+
+Note: If IsImperial=true then Weightunit =lb and Measureunit =inches otherwise Weightunit =kg and
+
+Measureunit =cms
+
+IsCubic
+
+bool
+
+No
+
+FrieghtCharges
+
+
+
+TermId
+
+Int
+
+Yes,     Accepted values (2,3,4,5,6,9,10)
+
+ShipmentType
+
+
+
+ShipmentTypeId
+
+Int
+
+Yes  Accepted values (1,2,3)
+
+Other Information
+
+
+
+PONumber
+
+string
+
+NO  (Max length 50 characters)
+
+ReferenceNumber
+
+string
+
+NO (Max length 50 characters)
+
+ShipToAttnOf
+
+string
+
+NO (Max length 50 characters)
+
+ShipmentDate
+
+DateTime
+
+Yes
+
+ShipmentTime
+
+DateTime
+
+Yes
+
+SpecialInstruction
+
+string
+
+NO (Max length 100 characters)
+
+DriverInstructions
+
+string
+
+NO  (Max length 100 characters)
+
+
+DgClassId
+
+Int
+
+Required only DG Shipm
+
+ent
+
+Valid Values are:-(1,2,3,4,5)
+
+IsNotify
+
+Bool
+
+If IsNotify = true then consignee get Email.
+
+DeclaredValue
+
+Decimal
+
+
+SaturdayDelivery
+
+Bool
+
+
+NoSignatureRequired
+
+Bool
+
+
+ResidentialSignature
+
+Bool
+
+
+IsReturnShipment
+
+Bool
+
+
+AdultSignatureRequired
+
+bool
+
+Optional. Only supports a few API Carriers. Purolator, Loomis, Canpar . Carrier results will be filter out if true is passed
+
+ProofofAgeRequired18
+
+bool
+
+Optional. Canada Post only. Carrier results will be filter out if true is passed
+
+ProofofAgeRequired19
+
+bool
+
+Optional. Canada Post only. Carrier results will be filter out if true is passed
+
+ProofofAgeRequired21
+
+bool
+
+Optional. Canada Post only. Carrier results will be filter out if true is passed
+
+SpecialHandling
+
+Bool
+
+
+DirectDelivery
+
+Bool
+
+
+Fragile
+
+Bool
+
+
+RequestedCurrency
+
+String
+
+Optional / Conditional.
+Accepts 3 Character Currency code. For.e.g CAD or USD.
+
+You will get carrier rates in that currency.  
+
+If you don’t pass, then rates will be either in CAD or USD and you will see “Currency” field in those rates response list.
+
+
+CONDITIONAL - If you have used this field while retrieving rates. Then you must use this in CreateDispatch call.  
+
+
+
+International Information
+
+
+
+
+ImportExportType
+
+String  
+
+Required for international shipment
+
+Valid Values:
+
+1-Permanent
+
+2-Temporary
+
+3-Repair
+
+4-Return
+
+
+CustomBrokername
+
+
+string
+
+Required for international shipment
+
+
+ImporterOfRecordName
+
+
+String
+
+Required for international shipment
+
+CustomsBrokerContactName
+
+string
+
+FedEx carrier need more detail if you are going to use your customs broker. Mandatory for international shipment with FedEx carrier for your specific customs broker. 
+
+Not require if you don’t want to use your customs broker and it will use FedEx Broker by default which can be charged extra in bill.
+
+
+CustomsBrokerPhone
+
+string
+
+Mandatory for international shipment with FedEx carrier for your specific customs broker.
+Max length 10 characters
+
+CustomsBrokerEmail
+
+string
+
+Mandatory for international shipment with FedEx carrier for your specific customs broker.
+
+CustomsBrokerAddress
+
+string
+
+Mandatory for international shipment with FedEx carrier for your specific customs broker.
+
+CustomsBrokerCity
+
+string
+
+Mandatory for international shipment with FedEx carrier for your specific customs broker.
+
+Must be same as Consignee/Ship To country
+
+CustomsBrokerStateAbb
+
+string
+
+Mandatory for international shipment with FedEx carrier for your specific customs broker.
+
+2 Character State/Province code
+
+CustomsBrokerCountryCode
+
+string
+
+Mandatory for international shipment with FedEx carrier for your specific customs broker.
+
+2 Character country code
+
+CustomsBrokerPostalCode
+
+string
+
+Mandatory for international shipment with FedEx carrier for your specific customs broker.
+
+CI_b13a_options
+
+string
+
+Mandatory for CANADA to other countries, except USA,
+
+
+Possible values, any one from below.
+
+
+NOT_REQUIRED
+
+FILED_ELECTRONICALLY
+
+SUMMARY_REPORTING
+
+
+If not passed then NOT_REQUIRED is considered.
+
+
+CI_b13a_number
+
+string
+
+Supportive value as selected option in above.
+
+Max length 50 characters
+
+
+Proof of Report (POR) Number for FILED_ELECTRONICALLY, Summary ID Number for SUMMARY_REPORTING, Exemption Number for NOT_REQUIRED (optional)
+
+
+CI_IsWithABroker
+
+bool
+
+true/false.  Mandatory if CI_IsTotalValueBelowFixAmount is true in  international shipment.
+
+
+CI_IsTotalValueBelowFixAmount
+
+
+
+bool
+
+true/false. Mandatory for INTERNATIONAL SHIPMENTS with courier type carriers. (Like Purolator/UPS/Loomis/FedEx/DHL/GLS etc.)
+
+CI_DeclarationID
+
+
+
+string
+
+Declaration ID number from Zonos.
+Only mandatory for CANADA POST shipment going to the USA. (Read here)
+
+
+International Shipment Items
+
+
+
+Array of InternationalShipmentItems
+
+
+Required for international shipment
+
+
+PackageName
+
+
+
+string
+
+
+Yes  (Max length 100 characters)
+
+
+UPS can only accept “BOX” package
+
+
+
+ProductName
+
+
+
+string
+
+
+Yes  (Max length 100 characters)
+
+
+
+Quantity
+
+
+
+int
+
+
+yes
+
+
+Price
+
+
+
+decimal
+
+
+yes
+
+
+TariffCode
+
+
+
+string
+
+
+yes (Max length 30 characters)
+
+
+
+Currency
+
+
+
+String
+
+
+
+Yes  (Max length 10 characters)
+
+
+
+CountryOfManufacture
+
+
+
+string
+
+
+yes
+
+
+StateOfManufacture
+
+
+
+string
+
+
+Conditional (Canada Post carrier needs two-char Province code) 
+
+Regular Shipment
+
+
+
+
+
+APICarrierAccountNumber
+
+String
+
+Required for API Account Number  for regular shipment.
+
+
+NOTE:Regular Shipment means that TermId will be  4,5 or 10
+
+Services
+
+
+Complex Type
+
+Services Array
+
+
+ServiceId
+
+int
+
+
+IsSelected
+
+bool
+
+Note: If IsSelected= true then show those carries which support this service
+
+SelectedCarrier
+
+
+Complex Type
+
+
+Assign full json object of carrier that you got in rate request. It is possible that there are fields not mentioned here which is important based on different carriers.
+
+
+CarrierId
+
+int
+
+Yes
+
+
+Price
+
+double
+
+Yes  (But not required for regular shipment)
+
+
+TransitDays
+
+string
+
+Yes (But not required for regular shipment)
+
+
+ServiceName
+
+string
+
+Yes
+
+ServiceCode
+
+String
+
+Yes
+
+CarrierQuoteNumber
+
+String
+
+Yes
+
+Currency
+
+String
+
+Yes.
+
+
+
+
+
+
+
+Attachments
+
+Complex Type
+
+Attachement Array
+
+No
+
+FileName
+
+string
+
+Yes
+
+
+FileData
+
+string
+
+Yes
+
+Note :
+
+FileData should be based on Base64String pdf string.
+
+
+Response Parameter-
+
+
+Name
+
+Type
+
+Description
+
+Success
+
+bool
+
+
+ShipmentResponse
+
+
+
+AccountId
+
+Int
+
+Account Id will be smart shipperId
+
+ShipperName
+
+string
+
+ShipperName will be Smart ShipperName
+
+CarrierName
+
+string
+
+Selected carrier name
+
+TrackingNumber
+
+string
+
+TrackingNumber will be smart tracking no.
+
+TransitDays
+
+string
+
+Shipment complete within days.
+
+Quantity
+
+int
+
+Shipment total quantity
+
+ShipmentWeight
+
+int
+
+Shipment total weight
+
+SmarttBLNumber
+
+string
+
+SmarttBLNumber will be BOl Number of shipment
+
+ReferenceNumber
+
+string
+
+Refrence number will be show on Bol.
+
+PO
+
+string
+
+PO number will be show on Bol.
+
+ShipmentDate
+
+datetime
+
+Date of shipment
+
+PickUpNumber
+
+string
+
+
+BolPath
+
+string
+
+Shipment Bol path
+
+ShipmentCustomerId
+
+int
+
+
+ShipmentShipperId
+
+Int
+
+
+TrackingUrl
+
+String
+
+Carrier’s tracking URL including tracking number.
+
+
+
+API Request Sample
+
+
+{
+
+IsImperial:false,
+
+ShipmentItems : [
+
+{
+
+Quantity:1
+
+,Width:12
+
+,Length:12
+
+,Height:12
+
+,Weight:12
+
+,PackageId:3127
+
+,ProductId:823
+
+,IsStackable:true
+
+,IsDangerous:false
+
+,ShipmentContainsDGItems:[]
+
+}],
+
+TermId:10,
+
+ShipmentCustomers: [{ CustomerId:0
+
+        ,CityId:1
+
+        ,StateId:1
+
+        ,countryId:1
+
+        ,Name:"baljeet consignee"
+
+        ,Address:"mohali"
+
+        ,PostalCode:"T5a0c5"
+
+                ,Email:"b@beyondroot.com",
+
+        Phone:1111111111
+
+        ,IsShipFrom:false
+
+},
+
+
+{ CustomerId:0
+
+        ,CityId:1
+
+        ,StateId:1
+
+        ,countryId:1
+
+        ,Name:"baljeet bill-customer"
+
+        ,Address:"mohali"
+
+        ,Email:"b@beyondroot.com",
+
+        Phone:1111111111
+
+        ,PostalCode:"T5a0c5"
+
+        ,IsBillTo:true
+
+},{ CustomerId:0
+
+        ,CityId:1
+
+        ,StateId:1
+
+        ,countryId:1
+
+        ,Name:"baljeet consignee"
+
+        ,Address:"mohali"
+
+        ,PostalCode:"T5a0c5"
+
+                ,Email:"b@beyondroot.com",
+
+        Phone:1111111111
+
+        ,IsShipFrom:true
+
+}],
+
+Services:[{
+
+ServiceId:15,
+
+IsSelected:false
+
+}],
+
+ShipmentTypeId:3,
+
+IsAllServices:false,
+
+Fragile:false,
+
+SaturdayDelivery:false,
+
+
+NoSignatureRequired:false,
+
+ResidentialSignature:false,
+
+SpecialHandling:false,
+
+IsReturnShipment:false,
+
+DeclaredValue:0,
+
+DropOff:false,
+
+APICarrierAccountNumber:"6XW474",
+
+ShipmentDate:"2018-04-25 08:30:00.000",
+
+ShipmentTime:"2018-04-25 12:30:00.000",
+
+SelectedCarrier : {
+
+      "CarrierId": 1111,
+
+      "CarrierName": "UPS",
+
+      "TransitDays": "2",
+
+      "ServiceName": "Standard",
+
+      "ServiceCode": "11",
+
+      "Price": 111.11,
+
+      "CarrierQuoteNumber": null,
+
+      "IsPriceInUsd": false,
+
+      "PickupAvailableFromDate": "2022-01-01"
+
+    }
+
+}
+
+
+
+
+
+{
+
+    "Success": true,
+
+    "ShipmentResponse": {
+
+        "AccountId": 313,
+
+        "ShipmentId": 52655,
+
+        "ShipperName": "SMART",
+
+        "CarrierName": "ACE COURIER",
+
+        "TrackingNumber": 329023468492,
+
+        "TransitDays": "1",
+
+        "Quantity": 1,
+
+        "ShipmentWeight": 12,
+
+        "SmarttBLNumber": "OC-06T76",
+
+        "ReferenceNumber": "",
+
+        "PO": "",
+
+        "ShipmentDate": "2018-04-25T14:00:00",
+
+        "BolPath": "http://localhost:8284/api/carrierApi/GetBol?shipmentGuid=f7892175-e58e-499b-8c25-5c9163c83afa&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2",
+
+        "ShipmentGuid": "f7892175-e58e-499b-8c25-5c9163c83afa",
+
+        "PickUpNumber": "OC-06T76",
+
+        "ShipmentCustomerId": 21719,
+
+        "ShipmentShipperId": 21717,
+
+        "TrackingUrl": "https://www.purolator.com/purolator/ship-track/tracking-summary.page?pin=329023468492"
+
+    }
+
+}
+
+
+
+
+
+
+
+
+
+
+API  : EditCompletedShipment
+
+Method Type : POST
+
+Request Header : apikey
+
+Url :  https://api.smarttshipping.ca/api/carrierapi/EditCompletedShipment
+
+
+
+Request Parameters :
+
+
+Header :
+
+    1. apikey =  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+INPUT PARAMETERS
+
+Name
+
+Type
+
+Required
+
+ShipmentId
+
+Int
+
+Yes
+
+ShipmentCustomers
+
+Complex Type ShipmentCustomer
+
+
+CustomerId
+
+int
+
+
+Name
+
+string
+
+Required if CustomerId = 0, Max 100
+
+CityId
+
+string
+
+Required if CustomerId = 0
+
+Email
+
+string
+
+Required if CustomerId = 0, Max 500
+
+CountryId
+
+string
+
+Required if CustomerId = 0
+
+StateId
+
+string
+
+Required if CustomerId = 0
+
+Phone
+
+string
+
+Required if CustomerId = 0, Length 10 character
+
+Address
+
+string
+
+Required if CustomerId = 0, Max 100 char
+
+PostalCode
+
+string
+
+Required if CustomerId = 0, Max 7 char
+
+IsBillTo
+
+bool
+
+Yes
+
+Note :
+
+We are checking only in Third Party when we have TermId =  9,10
+
+We check only the value if IsBillTO = true (means Customer will be use as BillToCustomer.)
+
+IsShipFrom
+
+bool
+
+Required
+
+Note :
+
+We are checking only in Third Party when we have TermId =  6,10
+
+We check only the value if IsShipfrom = true (means Customer will be use as shipment shipper.)
+
+ShipmentItems
+
+Complex Type ShipmentItems
+
+
+Quantity
+
+int
+
+Yes , Min 1 value
+
+Width
+
+int
+
+Yes , Min 1 value
+
+Length
+
+int
+
+Yes , Min 1 value
+
+Height
+
+Int
+
+Yes , Min 1 value
+
+Weight
+
+int
+
+Yes , Min 1 value
+
+PackageId
+
+int
+
+Yes
+
+ProductId
+
+Int
+
+Yes
+
+IsDangerous
+
+bool
+
+No
+
+Cubic
+
+
+int
+
+No
+
+Note-
+
+We are checking only  when we have IsCubic=  True
+
+
+ShipmentContainsDGItems
+
+Complex Type ShipmentContainsDGItems
+
+Yes (if IsDangerous=true)
+
+DGProductID
+
+Int
+
+Yes (if IsDangerous=true)
+
+DGWeight
+
+Double
+
+Yes (if IsDangerous=true)
+
+Weight And Measure Unit
+
+
+
+IsImperial
+
+bool
+
+Yes
+
+
+Note: If IsImperial=true then Weightunit =lb and Measureunit =inches otherwise Weightunit =kg and
+
+Measureunit =cms
+
+IsCubic
+
+bool
+
+No
+
+FrieghtCharges
+
+
+
+TermId
+
+Int
+
+Yes,     Accepted values (2,3,4,5,6,9,10)
+
+ShipmentType
+
+
+
+ShipmentTypeId
+
+Int
+
+Yes  Accepted values (1,2,3)
+
+Other Information
+
+
+
+PONumber
+
+string
+
+NO, Max 60 char
+
+ReferenceNumber
+
+string
+
+NO, Max 60 char
+
+ShipToAttnOf
+
+string
+
+NO, Max 60 char
+
+ShipmentDate
+
+DateTime
+
+Yes
+
+ShipmentTime
+
+DateTime
+
+Yes
+
+SpecialInstruction
+
+string
+
+NO, Max 100 char
+
+DriverInstructions
+
+string
+
+NO, Max 80 char
+
+DgClassId
+
+Int
+
+Required only DG Shipm
+
+ent
+
+Valid Values are:-(1,2,3,4,5)
+
+IsNotify
+
+Bool
+
+If IsNotify = true then consignee get Email.
+
+DeclaredValue
+
+Decimal
+
+
+SaturdayDelivery
+
+Bool
+
+
+NoSignatureRequired
+
+Bool
+
+
+ResidentialSignature
+
+Bool
+
+
+IsReturnShipment
+
+Bool
+
+
+SpecialHandling
+
+Bool
+
+
+DirectDelivery
+
+Bool
+
+
+Fragile
+
+Bool
+
+
+
+International Information
+
+
+
+
+ImportExportType
+
+String  
+
+Required for international shipment
+
+Valid Values:
+
+1-Permanent
+
+2-Temporary
+
+3-Repair
+
+4-Return
+
+
+CustomBrokername
+
+
+string
+
+Required for international shipment 
+
+(Max 50 char limit) 
+
+
+ImporterOfRecordName
+
+
+String
+
+Required for international shipment
+
+(Max 50 char limit) 
+
+
+International Shipment Items
+
+
+
+Array of InternationalShipmentItems
+
+
+Required for international shipment
+
+
+PackageName
+
+
+
+string
+
+
+yes
+
+
+ProductName
+
+
+
+string
+
+
+yes
+
+
+Quantity
+
+
+
+int
+
+
+yes
+
+
+Price
+
+
+
+decimal
+
+
+yes
+
+
+Currency
+
+
+
+String
+
+
+
+yes
+
+
+TariffCode
+
+
+
+string
+
+
+yes
+
+
+CountryOfManufacture
+
+
+
+string
+
+
+yes
+
+
+StateOfManufacture
+
+
+
+string
+
+
+Conditional (Canada Post carrier needs two-char Province code) 
+
+Regular Shipment
+
+
+
+
+
+APICarrierAccountNumber
+
+String
+
+Required for API Account Number  for regular shipment.
+
+
+NOTE:Regular Shipment means that TermId will be  4,5 or 10
+
+Services
+
+
+Complex Type
+
+Services Array
+
+
+ServiceId
+
+int
+
+
+IsSelected
+
+bool
+
+Note: If IsSelected= true then show those carries which support this service
+
+SelectedCarrier
+
+
+Complex Type
+
+
+
+CarrierId
+
+int
+
+Yes
+
+
+Price
+
+double
+
+Yes  (But not required for regular shipment)
+
+
+TransitDays
+
+string
+
+Yes (But not required for regular shipment)
+
+
+ServiceName
+
+string
+
+Yes
+
+Attachments
+
+Complex Type
+
+Attachement Array
+
+No
+
+FileName
+
+string
+
+Yes
+
+
+FileData
+
+string
+
+Yes
+
+Note :
+
+FileData should be based on Base64String pdf string.
+
+
+Response Parameter-
+
+
+Name
+
+Type
+
+Description
+
+Success
+
+bool
+
+
+ShipmentResponse
+
+
+
+AccountId
+
+Int
+
+Account Id will be smart shipperId
+
+ShipperName
+
+string
+
+ShipperName will be Smart ShipperName
+
+CarrierName
+
+string
+
+Selected carrier name
+
+TrackingNumber
+
+string
+
+TrackingNumber will be smart tracking no.
+
+TransitDays
+
+string
+
+Shipment complete within days.
+
+Quantity
+
+int
+
+Shipment total quantity
+
+ShipmentWeight
+
+int
+
+Shipment total weight
+
+SmarttBLNumber
+
+string
+
+SmarttBLNumber will be BOl Number of shipment
+
+ReferenceNumber
+
+string
+
+Refrence number will be show on Bol.
+
+PO
+
+string
+
+PO number will be show on Bol.
+
+ShipmentDate
+
+datetime
+
+Date of shipment
+
+PickUpNumber
+
+string
+
+
+ShipmentCustomerId
+
+int
+
+
+ShipmentShipperId
+
+Int
+
+
+BolPath
+
+string
+
+Shipment Bol path
+
+
+
+
+API Request Sample
+
+{
+
+ShipmentId:52521,
+
+IsImperial:false,
+
+ShipmentItems : [
+
+{
+
+Quantity:1
+
+,Width:12
+
+,Length:12
+
+,Height:12
+
+,Weight:12
+
+,PackageId:3127
+
+,ProductId:823
+
+,IsStackable:true
+
+,IsDangerous:false
+
+,ShipmentContainsDGItems:[]
+
+}],
+
+TermId:10,
+
+ShipmentCustomers: [{ CustomerId:0
+
+        ,CityId:1
+
+        ,StateId:1
+
+        ,countryId:1
+
+        ,Name:"baljeet consignee"
+
+        ,Address:"mohali"
+
+        ,PostalCode:"T5a0c5"
+
+                ,Email:"b@beyondroot.com",
+
+        Phone:1111111111
+
+        ,IsShipFrom:false
+
+},
+
+
+{ CustomerId:0
+
+        ,CityId:1
+
+        ,StateId:1
+
+        ,countryId:1
+
+        ,Name:"baljeet bill-customer"
+
+        ,Address:"mohali"
+
+        ,Email:"b@beyondroot.com",
+
+        Phone:1111111111
+
+        ,PostalCode:"T5a0c5"
+
+        ,IsBillTo:true
+
+},{ CustomerId:0
+
+        ,CityId:1
+
+        ,StateId:1
+
+        ,countryId:1
+
+        ,Name:"baljeet consignee"
+
+        ,Address:"mohali"
+
+        ,PostalCode:"T5a0c5"
+
+                ,Email:"b@beyondroot.com",
+
+        Phone:1111111111
+
+        ,IsShipFrom:true
+
+}],
+
+Services:[{
+
+ServiceId:15,
+
+IsSelected:false
+
+}],
+
+ShipmentTypeId:3,
+
+IsAllServices:false,
+
+Fragile:false,
+
+SaturdayDelivery:false,
+
+
+NoSignatureRequired:false,
+
+ResidentialSignature:false,
+
+SpecialHandling:false,
+
+IsReturnShipment:false,
+
+DeclaredValue:0,
+
+DropOff:false,
+
+APICarrierAccountNumber:"6XW474",
+
+ShipmentDate:"2018-04-25 08:30:00.000",
+
+ShipmentTime:"2018-04-25 12:30:00.000",
+
+SelectedCarrier : {
+
+      "CarrierId": 1111,
+
+      "CarrierName": "UPS",
+
+      "TransitDays": "2",
+
+      "ServiceName": "Standard",
+
+      "ServiceCode": "11",
+
+      "Price": 111.11,
+
+      "CarrierQuoteNumber": null,
+
+      "IsPriceInUsd": false,
+
+      "PickupAvailableFromDate": "2022-01-01"
+
+    }
+
+}
+
+
+
+
+
+API Response Sample
+
+
+{
+
+    "Success": true,
+
+    "ShipmentResponse": {
+
+        "AccountId": 313,
+
+        "ShipmentId": 52655,
+
+        "ShipperName": "SMART",
+
+        "CarrierName": "ACE COURIER",
+
+        "TrackingNumber": null,
+
+        "TransitDays": "1",
+
+        "Quantity": 1,
+
+        "ShipmentWeight": 12,
+
+        "SmarttBLNumber": "OC-06T76",
+
+        "ReferenceNumber": "",
+
+        "PO": "",
+
+        "ShipmentDate": "2018-04-25T14:00:00",
+
+        "BolPath": "http://localhost:8284/api/carrierApi/GetBol?shipmentGuid=f7892175-e58e-499b-8c25-5c9163c83afa&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2",
+
+        "ShipmentGuid": "f7892175-e58e-499b-8c25-5c9163c83afa",
+
+        "PickUpNumber": "OC-06T76",
+
+        "ShipmentCustomerId": 21719,
+
+        "ShipmentShipperId": 21717
+
+    }
+
+}
+
+
+
+
+API  : SaveShipment
+
+Method Type : POST
+
+Request Header : apikey
+
+Url :  https://api.smarttshipping.ca/api/carrierapi/SaveShipment
+
+
+This method is used to save a quote.
+
+Use GetCarrierRates api call before to get carriers and then use SaveShipment method to save your quotation.  SelectedCarrier is mandatory field.
+
+Json Request-
+
+{
+
+    "IsImperial": true,
+
+    "ShipmentItems": [
+
+        {
+
+            "Quantity": 1,
+
+            "Width": 10,
+
+            "Length": 10,
+
+            "Height": 10,
+
+            "Weight": 10,
+
+            "PackageId": "85",
+
+            "ProductId": "417",
+
+            "IsStackable": true,
+
+            "IsDangerous": false,
+
+            "ShipmentContainsDGItems": []
+
+        }
+
+    ],
+
+    "TermId": 6,
+
+    "ShipmentCustomers": [
+
+        {
+
+            "City": "EDMONTON",
+
+            "State": "AB",
+
+            "countryId": "1",
+
+            "Name": "Sebastien Chorney",
+
+            "Address": "94 donck",
+
+            "postalcode": "T5Y 2T2",
+
+            "email": "email@emal.com",
+
+            "Phone": "4168895085",
+
+            "IsShipFrom": true,
+
+            "IsBillTo": true
+
+        },
+
+        {
+
+            "City": "BROOKLYN",
+
+            "State": "NY",
+
+            "countryId": "2",
+
+            "Name": "Sebastien Chorney",
+
+            "Address": "94 donck",
+
+            "postalcode": "11216",
+
+            "email": "email@newemail.com",
+
+            "Phone": "4168895085",
+
+            "IsShipTo": false,
+
+            "IsBillTo": false
+
+        }
+
+    ],
+
+    "ShipmentTypeId": 3,
+
+    "IsAllServices": "false",
+
+    "ResidentialSignature": "false",
+
+    "SpecialHandling": "false",
+
+    "IsReturnShipment": "false",
+
+    "DropOff": "false",
+
+    "ReferenceNumber": "save shipment try",
+
+    "PO": "000003333",
+
+    "PONumber": "TRY 2",
+
+    "SelectedCarrier": {
+
+        "CarrierId": 2931,
+
+        "CarrierName": "CANADA POST",
+
+        "TransitDays": "7",
+
+        "ServiceName": "Expedited Parcel USA",
+
+        "ServiceCode": "USA.EP",
+
+        "Price": 51.43,
+
+        "CarrierQuoteNumber": "",
+
+        "APIRatesEnabled": true,
+
+        "APIDocumentEnabled": true,
+
+        "APIDispatchEnabled": true,
+
+        "IsPriceInUsd": false,
+
+        "PickupAvailableFromDate": "2025-06-26",
+
+        "Message": null,
+
+        "Currency": "CAD"
+
+    }
+
+}
+
+
+Header :
+
+    1. apikey =  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+
+
+
+
+Request PARAMETERS
+
+Name
+
+Type
+
+Required
+
+ShipmentCustomers
+
+Complex Type ShipmentCustomer
+
+
+CustomerId
+
+int
+
+
+Name
+
+string
+
+Required if CustomerId = 0
+
+CityId
+
+string
+
+Required if CustomerId = 0
+
+Email
+
+string
+
+Required if CustomerId = 0
+
+CountryId
+
+string
+
+Required if CustomerId = 0
+
+StateId
+
+string
+
+Required if CustomerId = 0
+
+Phone
+
+string
+
+Required if CustomerId = 0
+
+Address
+
+string
+
+Required if CustomerId = 0
+
+PostalCode
+
+string
+
+Required if CustomerId = 0
+
+IsShipFrom
+
+bool
+
+Required
+
+Note :
+
+We are checking only in Third Party when we have TermId =  6,10
+
+We check only the value if IsShipfrom = true (means Customer will be use as shipment shipper.)
+
+IsBillTo
+
+bool
+
+
+Note :
+
+We are checking only in Third Party when we have TermId =  9,10
+
+We check only the value if IsBillTO = true (means Customer will be use as BillToCustomer.)
+
+ShipmentItems
+
+Complex Type ShipmentItems
+
+
+Quantity
+
+int
+
+Yes
+
+Width
+
+int
+
+Yes
+
+Length
+
+int
+
+Yes 
+
+Height
+
+Int
+
+Yes
+
+Weight
+
+int
+
+Yes
+
+PackageId
+
+int
+
+Yes
+
+ProductId
+
+Int
+
+Yes
+
+IsStackable
+
+bool
+
+Yes
+
+IsDangerous
+
+Bool
+
+Yes
+
+Cubic
+
+
+Int
+
+No
+
+Note-
+
+We are checking only  when we have IsCubic=  True
+
+
+ShipmentContainsDGItems
+
+Complex Type ShipmentContainsDGItems
+
+Yes (if IsDangerous=true)
+
+DGProductID
+
+Int
+
+Yes (if IsDangerous=true)
+
+DGWeight
+
+Double
+
+Yes (if IsDangerous=true)
+
+Weight And Measure Unit
+
+
+
+IsImperial
+
+bool
+
+Yes
+
+
+Note: If IsImperial=true then Weightunit =lb and Measureunit =inches otherwise Weightunit =kg and
+
+Measureunit =cms
+
+IsCubic
+
+bool
+
+No
+
+TermId
+
+Int
+
+Yes,     Accepted values (2,3,4,5,6,9,10)
+
+ShipmentType
+
+
+
+ShipmentTypeId
+
+Int
+
+Yes  Accepted values (1,2,3)
+
+Other Information
+
+
+
+PONumber
+
+string
+
+NO
+
+ReferenceNumber
+
+string
+
+NO
+
+ShipToAttnOf
+
+string
+
+NO
+
+ShipmentDate
+
+DateTime
+
+Yes
+
+ShipmentTime
+
+DateTime
+
+Yes
+
+SpecialInstruction
+
+string
+
+NO
+
+DriverInstructions
+
+string
+
+NO
+
+Services
+
+
+Complex Type
+
+Services Array
+
+
+ServiceId
+
+int
+
+
+IsSelected
+
+bool
+
+Note: If IsSelected= true then show those carries which support this service
+
+Attachments
+
+Complex Type
+
+Attachement Array
+
+No
+
+FileName
+
+string
+
+Yes
+
+
+FileData
+
+string
+
+Yes
+
+Note :
+
+FileData should be based on Base64String pdf string.
+
+SelectedCarrier
+
+
+Complex Type
+
+
+Assign full json object of a single carrier that you got in rate request. It is possible that there are fields not mentioned here which is important based on different carriers.
+
+
+CarrierName
+
+string
+
+Required. Any carrier name.
+
+Max Length 200 characters
+
+
+
+Price
+
+double
+
+Yes  (But not required for regular type  shipment)
+
+
+TransitDays
+
+string
+
+Yes (But not required for regular type  shipment)
+
+
+ServiceName
+
+string
+
+Yes
+
+ServiceCode
+
+string
+
+Yes
+
+
+Response Parameters
+
+Name
+
+Type
+
+Description
+
+Message
+
+String
+
+
+Success
+
+bool
+
+
+ShipmentResponse
+
+
+
+AccountId
+
+Int
+
+Account Id will be smart shipperId
+
+ShipmentId
+
+int
+
+ With the help of ShipmentId you can Check status of Request Assistance
+
+ShipperName
+
+string
+
+ShipperName will be Smart ShipperName
+
+CarrierName
+
+string
+
+null
+
+TrackingNumber
+
+string
+
+null
+
+TransitDays
+
+string
+
+null
+
+Quantity
+
+int
+
+Shipment total quantity
+
+ShipmentWeight
+
+int
+
+Shipment total weight
+
+SmarttBLNumber
+
+string
+
+null
+
+ReferenceNumber
+
+string
+
+Refrence number will be show on Bol.
+
+PO
+
+string
+
+PO number will be show on Bol.
+
+ShipmentDate
+
+datetime
+
+Date of shipment
+
+BolPath
+
+string
+
+null
+
+ShipmentCustomerId
+
+int
+
+
+ShipmentShipperId
+
+Int
+
+
+
+API Response
+
+
+{
+
+    "Success": true,
+
+    "Message": "This shipment successfully saved.",
+
+    "ShipmentResponse": {
+
+        "AccountId": 313,
+
+        "ShipmentId": 52656,
+
+        "ShipperName": "SMART",
+
+        "CarrierName": null,
+
+        "TrackingNumber": null,
+
+        "TransitDays": null,
+
+        "Quantity": 1,
+
+        "ShipmentWeight": 12,
+
+        "SmarttBLNumber": null,
+
+        "ReferenceNumber": "",
+
+        "PO": "",
+
+        "ShipmentDate": null,
+
+        "BolPath": null,
+
+        "ShipmentGuid": "da493c26-d7eb-480f-bc73-fe0218e3eff9",
+
+        "PickUpNumber": null,
+
+        "ShipmentCustomerId": 21719,
+
+        "ShipmentShipperId": 21720
+
+    }
+
+}
+
+
+
+
+API  : RequsetSpecialAssistance
+
+Method Type : POST
+
+Request Header : apikey
+
+Url :  https://api.smarttshipping.ca/api/carrierapi/RequestSpecialAssistance
+
+
+Header :
+
+    1. apikey =  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+
+Request Parameters
+
+Name
+
+Type
+
+Required
+
+ShipmentCustomers
+
+Complex Type ShipmentCustomer
+
+
+CustomerId
+
+int
+
+
+Name
+
+string
+
+Required if CustomerId = 0
+
+CityId
+
+string
+
+Required if CustomerId = 0
+
+Email
+
+string
+
+Required if CustomerId = 0
+
+CountryId
+
+string
+
+Required if CustomerId = 0
+
+StateId
+
+string
+
+Required if CustomerId = 0
+
+Phone
+
+string
+
+Required if CustomerId = 0
+
+Address
+
+string
+
+Required if CustomerId = 0
+
+PostalCode
+
+string
+
+Required if CustomerId = 0
+
+IsShipFrom
+
+bool
+
+Yes
+
+Note :
+
+We are checking only in Third Party when we have TermId =  6,10
+
+We check only the value if IsShipfrom = true (means Customer will be use as shipment shipper.)
+
+IsBillTo
+
+bool
+
+Yes
+
+Note :
+
+We are checking only in Third Party when we have TermId =  6,10
+
+We check only the value if IsShipfrom = true (means Customer will be use as shipment shipper.)
+
+ShipmentItems
+
+Complex Type ShipmentItems
+
+
+Quantity
+
+int
+
+Yes
+
+Width
+
+int
+
+Yes
+
+Length
+
+int
+
+Yes 
+
+Height
+
+Int
+
+Yes
+
+Weight
+
+int
+
+Yes
+
+PackageId
+
+int
+
+Yes
+
+ProductId
+
+Int
+
+Yes
+
+IsStackable
+
+bool
+
+Yes
+
+IsDangerous
+
+Bool
+
+Yes
+
+Cubic
+
+
+int
+
+No
+
+Note-
+
+We are checking only  when we have IsCubic=  True
+
+
+ShipmentContainsDGItems
+
+Complex Type ShipmentContainsDGItems
+
+No
+
+DGProductID
+
+Int
+
+Yes (if IsDangerous=true)
+
+DGWeight
+
+Double
+
+Yes (if IsDangerous=true)
+
+Weight And Measure Unit
+
+
+
+IsImperial
+
+bool
+
+Yes
+
+
+Note: If IsImperial=true then Weightunit =lb and Measureunit =inches otherwise Weightunit =kg and
+
+Measureunit =cms
+
+IsCubic
+
+bool
+
+No
+
+TermId
+
+Int
+
+Yes,     Accepted values (2,3,4,5,6,9,10)
+
+ShipmentType
+
+
+
+ShipmentTypeId
+
+Int
+
+Yes  Accepted values (1,2,3)
+
+Other Information
+
+
+
+PONumber
+
+string
+
+NO
+
+ReferenceNumber
+
+string
+
+NO
+
+ShipToAttnOf
+
+string
+
+NO
+
+ShipmentDate
+
+DateTime
+
+Yes
+
+ShipmentTime
+
+DateTime
+
+Yes
+
+SpecialInstruction
+
+string
+
+NO
+
+DriverInstructions
+
+string
+
+NO
+
+Services
+
+
+Complex Type
+
+Services Array
+
+
+ServiceId
+
+int
+
+
+IsSelected
+
+bool
+
+Note: If IsSelected= true then show those carries which support this service
+
+Attachments
+
+Complex Type
+
+Attachement Array
+
+No
+
+FileName
+
+string
+
+Yes
+
+
+FileData
+
+string
+
+Yes
+
+Note :
+
+FileData should be based on Base64String pdf string.
+
+
+Response Parameters
+
+Name
+
+Type
+
+Description
+
+Message
+
+String
+
+
+Success
+
+bool
+
+
+ShipmentResponse
+
+
+
+AccountId
+
+Int
+
+Account Id will be smart shipperId
+
+ShipmentId
+
+int
+
+ With the help of ShipmentId you can Check status of Request Assistance
+
+ShipperName
+
+string
+
+ShipperName will be Smart ShipperName
+
+CarrierName
+
+string
+
+null
+
+TrackingNumber
+
+string
+
+null
+
+TransitDays
+
+string
+
+null
+
+Quantity
+
+int
+
+Shipment total quantity
+
+ShipmentWeight
+
+int
+
+Shipment total weight
+
+SmarttBLNumber
+
+string
+
+null
+
+ReferenceNumber
+
+string
+
+Refrence number will be show on Bol.
+
+PO
+
+string
+
+PO number will be show on Bol.
+
+ShipmentDate
+
+datetime
+
+Date of shipment
+
+BolPath
+
+string
+
+null
+
+ShipmentCustomerId
+
+int
+
+
+ShipmentShipperId
+
+Int
+
+
+API request Sample
+
+
+{
+
+IsImperial:false,
+
+ShipmentItems : [
+
+{
+
+Quantity:1
+
+,Width:12
+
+,Length:12
+
+,Height:12
+
+,Weight:12
+
+,PackageId:3127
+
+,ProductId:823
+
+,IsStackable:true
+
+,IsDangerous:false
+
+,ShipmentContainsDGItems:[]
+
+}],
+
+TermId:2,
+
+ShipmentCustomers: [{ CustomerId:0
+
+        ,CityId:1
+
+        ,StateId:1
+
+        ,countryId:1
+
+        ,Name:"baljeet consignee"
+
+        ,Address:"mohali"
+
+        ,PostalCode:"T5a0c5"
+
+                ,Email:"b@beyondroot.com",
+
+        Phone:1111111111
+
+        ,IsShipFrom:false
+
+},
+
+
+],
+
+Services:[{
+
+ServiceId:15,
+
+IsSelected:false
+
+}],
+
+ShipmentTypeId:1,
+
+IsAllServices:false,
+
+Fragile:false,
+
+SaturdayDelivery:false,
+
+IsSpecialAssitanceRequested :true,
+
+NoSignatureRequired:false,
+
+ResidentialSignature:false,
+
+SpecialHandling:false,
+
+IsReturnShipment:false,
+
+DeclaredValue:0,
+
+DropOff:false,
+
+
+ShipmentDate:"2018-04-25 08:30:00.000",
+
+ShipmentTime:"2018-04-25 12:30:00.000",
+
+
+}
+
+
+
+
+API Response Sample 
+
+{
+
+    "Success": true,
+
+    "Message": "This shipment successfully saved.",
+
+    "ShipmentResponse": {
+
+        "AccountId": 313,
+
+        "ShipmentId": 52421,
+
+        "ShipperName": "SMART",
+
+        "CarrierName": null,
+
+        "TrackingNumber": null,
+
+        "TransitDays": null,
+
+        "Quantity": 1,
+
+        "ShipmentWeight": 20,
+
+        "SmarttBLNumber": null,
+
+        "ReferenceNumber": "TEST",
+
+        "PO": "TEST",
+
+        "ShipmentDate": 2018-03-22T14:19:18.167,
+
+        "BolPath": null
+
+    }
+
+}
+
+
+
+
+
+API  : SpecialAssistanceStatus
+
+Method Type : GET
+
+Request Header : apikey
+
+Url :   https://api.smarttshipping.ca/api/carrierapi/SpecialAssistanceStatus?shipmentid=52413
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+Response Parameter-
+
+
+Name
+
+Type
+
+Description
+
+Success
+
+bit
+
+
+Message
+
+string
+
+If Success= false Then message
+
+Will be “Shipment is pending still.Please try again later.”
+
+Carriers
+
+
+
+CarrierId
+
+int
+
+
+CarrierName
+
+string
+
+
+TransitDays
+
+string
+
+
+ServiceName
+
+string
+
+null
+
+Price
+
+double
+
+
+
+API Response-
+
+
+{
+
+    "Success": true,
+
+    "Carriers": [
+
+        {
+
+            "CarrierId": 5370,
+
+            "CarrierName": "ACE COURIER",
+
+            "TransitDays": 1,
+
+            "ServiceName": null,
+
+            "Price": 13.25
+
+        },
+
+     
+
+    ]
+
+}
+
+
+
+
+
+
+
+API  : AcceptSpecialAssistance
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/CarrierAPI/AcceptSpecialAssistance?shipmentid=52413
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+Name
+
+Type
+
+Required
+
+CarrierId
+
+Int
+
+yes
+
+
+
+Response Parameter
+
+
+Name
+
+Type
+
+Description
+
+Success
+
+bool
+
+
+ShipmentResponse
+
+
+
+AccountId
+
+int
+
+Account Id will be smart shipperId
+
+ShipmentId
+
+int
+
+ With the help of ShipmentId you can Check status of Requset Assistance
+
+ShipperName
+
+string
+
+ShipperName will be Smart ShipperName
+
+CarrierName
+
+string
+
+Selected carrier name
+
+TrackingNumber
+
+string
+
+null
+
+Quantity
+
+int
+
+Shipment total quantity
+
+ShipmentWeight
+
+int
+
+Shipment total weight
+
+TransitDays
+
+string
+
+Shipment complete Within days
+
+SmarttBLNumber
+
+string
+
+Smart Bol Number
+
+ReferenceNumber
+
+string
+
+Refrence number will be show on Bol.
+
+PO
+
+string
+
+PO number will be show on Bol.
+
+ShipmentDate
+
+datetime
+
+Date of shipment
+
+PickUpNumber
+
+string
+
+
+BolPath
+
+string
+
+Bol Path of shipment
+
+ShipmentCustomerId
+
+int
+
+
+ShipmentShipperId
+
+Int
+
+
+
+API Response Sample-
+
+
+{
+
+    "Success": true,
+
+    "ShipmentResponse": {
+
+        "AccountId": 313,
+
+        "ShipmentId": 52413,
+
+        "ShipperName": "BALJEET-",
+
+        "CarrierName": "ACE COURIER",
+
+        "TrackingNumber": null,
+
+        "TransitDays": "1",
+
+        "Quantity": 1,
+
+        "ShipmentWeight": 20,
+
+        "SmarttBLNumber": "3-0-A61D",
+
+        "ReferenceNumber": "",
+
+        "PO": "",
+
+        "ShipmentDate": "2018-03-22T05:22:26.897",
+
+        "BolPath": "F:\\Projects\\SmarttShipping BitBucket\\SmartShipping.Web\\Output\\PDF\\547fb2a1-cd4e-403a-9f50-64db7c0283dc.pdf"
+
+    }
+
+}
+
+
+
+API  : CancelShipment
+
+Method Type : POST
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierapi/CancelShipment
+
+
+Request Parameters
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+Name
+
+Type
+
+Required
+
+ShipmentId
+
+Int
+
+yes
+
+CancellationReasonNote
+
+string
+
+yes
+
+
+API Response-
+
+{
+
+    "Success": true,
+
+    "Message": "Shipment cancelled successfully"
+
+}
+
+
+
+
+
+
+API  : GetBol
+
+Method Type : Get
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetBol?shipmentGuid=0517a72b-c9b7-4372-86ca-e389d74668b2&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2
+
+
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+Name
+
+Type
+
+Required
+
+ShipmentGuid
+
+string
+
+yes
+
+Apikey
+
+Guid
+
+yes
+
+
+API Response-
+
+   “ Bol will download on browser.”
+
+
+
+
+                            CRUD Operation for carrier
+
+
+API  : GetAllCarriers
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetAllCarriers
+
+ 
+
+  Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+API Response-
+
+
+    "Success": true,
+
+    "Carriers": [
+
+        {
+
+            "CarrierID": 5500,
+
+            "CarrierName": "TEST",
+
+            "CityID": 1,
+
+            "StateID": 1,
+
+            "CountryID": 1,
+
+            "CarrierTypeId": 1,
+
+            "PrimaryPhone": "111-111-1111",
+
+            "CityName": "EDMONTON",
+
+            "StateAbb": "AB",
+
+            "CountryName": "Canada",
+
+            "IsActive": true,
+
+            "CarrierType": null
+
+        },
+
+}
+
+
+
+
+
+API  : GetAllSupportedCarriers
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetAllSupportedCarriers
+
+  Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+API Response-  List of carriers supported
+
+
+{
+
+   "Success": true,
+
+   "Carriers":    [
+
+            {
+
+         "CarrierID": 2423,
+
+         "CarrierName": "APPS CARGO",
+
+         "CityID": 0,
+
+         "StateID": 0,
+
+         "CountryID": 0,
+
+         "CarrierTypeId": 1,
+
+         "PrimaryPhone": null,
+
+         "CityName": null,
+
+         "StateAbb": null,
+
+         "CountryName": null,
+
+         "IsActive": true,
+
+         "CarrierType": null
+
+      },
+
+      ...        
+
+   ]
+
+}
+
+
+
+
+API  : AddOrEditCarrier
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/AddOrEditCarrier
+
+
+
+Json Request-
+
+For Add
+
+ {
+
+            "CarrierID":0 ,
+
+            "CarrierName": "TEST 124",
+
+            "CityID": 1,
+
+            "StateID": 1,
+
+            "CountryID": 1,
+
+            "CarrierTypeid": 1,
+
+            "PrimaryPhone": "1111111111",
+
+       
+
+         
+
+        }
+
+For Edit
+
+ {
+
+            "CarrierID":5500,
+
+            "CarrierName": "TEST 124",
+
+            "CityID": 1,
+
+            "StateID": 1,
+
+            "CountryID": 1,
+
+            "CarrierTypeid": 1,
+
+            "PrimaryPhone": "1111111111",
+
+       
+
+         
+
+        }
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+CarrierID
+
+Int
+
+yes(Only for  Updation )
+
+CarrierName
+
+String
+
+Yes
+
+Max 100 limit
+
+PrimaryPhone
+
+String
+
+Yes
+
+Length 10
+
+CityID
+
+Int
+
+No
+
+StateID
+
+int
+
+No
+
+CountryID
+
+int
+
+No
+
+
+API Response-
+
+
+Updation Time
+
+ {
+
+    "Success": true,
+
+    "Message": "Carrier updated successfully"
+
+}
+
+
+Add Time
+
+{
+
+    "Success": true,
+
+    "Message": "Carrier added successfully"
+
+}
+
+
+
+
+
+API  : GetCarrier
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetCarrier?id=5500
+
+ 
+
+ 
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+
+    {
+
+    "Success": true,
+
+    "Carrier": {
+
+        "CarrierID": 5500,
+
+        "CarrierName": "TEST",
+
+        "CityID": 1,
+
+        "StateID": 1,
+
+        "CountryID": 1,
+
+        "CarrierTypeId": 1,
+
+        "PrimaryPhone": "111-111-1111",
+
+        "CityName": "EDMONTON",
+
+        "StateAbb": "AB",
+
+        "CountryName": "CAN",
+
+        "IsActive": true,
+
+        "CarrierType": [
+
+            {
+
+                "Id": 1,
+
+                "CarrierType1": "LTL"
+
+            },
+
+            {
+
+                "Id": 2,
+
+                "CarrierType1": "Courier"
+
+            }
+
+        ]
+
+    }
+
+}
+
+
+
+
+
+API  : DeleteCarrier
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/DeleteCarrier?id=5500
+
+ 
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+
+API Response-
+
+
+   {
+
+    "Success": true,
+
+    "Message": "Carrier deleted successfully"
+
+}
+
+
+
+
+
+
+
+                            CRUD Operation For Customer
+
+
+API  : GetAllCustomers
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetAllCustomers
+
+ 
+
+Request Parameters
+
+Search  - This is query string parameter. Passing value in search query string will filter results.
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+
+Array of Customer
+
+   {
+
+    "Success": true,
+
+    "Customers": [
+
+        {
+
+            "CustomerID": 24903,
+
+            "CustomerName": "AAKASH EDIT",
+
+            "Address": "TEST",
+
+            "CityID": 1,
+
+            "StateID": 1,
+
+            "CountryID": 1,
+
+            "ZipCode": null,
+
+            "EmailID": "test@beyondroot.com",
+
+            "PrimaryPhone": null,
+
+            "SpecialInstructions": null,
+
+            "BrokerName": null,
+
+            "SecondaryPhone": null,
+
+            "Website": null,
+
+            "ContactName": null,
+
+            "OpeningTime": null,
+
+            "ClosingTime": null,
+
+            "AccountNo": "12345",
+
+            "PrimaryContactPosition": null,
+
+            "PrimaryContactPhone": null,
+
+            "SecondaryContactName": null,
+
+            "SecondaryContactPosition": null,
+
+            "AdditionalNotes": null,
+
+            "NotificationType": null,
+
+            "IsActive": false,
+
+            "Notify": false,
+
+            "PhoneExtension": null,
+
+            "CityName": "EDMONTON",
+
+            "StateName": "ALBERTA",
+
+            "StateAbb": "AB",
+
+            "CountryName": null,
+
+            "Notification": false,
+
+            "CreatedBy": 0,
+
+            "ModifyBy": null,
+
+            "GroupName": "",
+
+            "GroupId": 0
+
+        },
+
+
+}
+
+
+
+
+API  : AddOrEditCustomer
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/AddOrEditCustomer
+
+
+Json Request -
+
+For Add
+
+{
+
+        "CustomerID": 0,
+
+        "CustomerName": "aakash",
+
+        "Address": "TEST",
+
+        "CityID": 1,
+
+        "StateID": 1,
+
+        "CountryID": 1,
+
+        "ZipCode": "t5a0c5",
+
+        "EmailID": "test@beyondroot.com",
+
+        "PrimaryPhone": "111-111-1111",
+
+        "SpecialInstructions": "this is special",
+
+        "BrokerName": "richard",
+
+        "SecondaryPhone": "1111111111",
+
+        "Website": "TEST",
+
+        "ContactName": "Baljeet",
+
+        "OpeningTime": "2018-04-13T08:30:00",
+
+        "ClosingTime": "2018-04-13T16:30:00",
+
+        "AccountNo": "12345",
+
+        "PrimaryContactPosition": "TEST",
+
+        "PrimaryContactPhone": "11111111111",
+
+        "SecondaryContactName": "TEST",
+
+        "SecondaryContactPosition": "TEST",
+
+        "AdditionalNotes": "TEST IS ADDITIONAL FEATURE",
+
+        "IsActive": true,
+
+        "Notify": true,
+
+        "PhoneExtension": "123"  
+
+     
+
+    }
+
+
+For Edit-
+
+{
+
+        "CustomerID": 24903,
+
+        "CustomerName": "aakash edit",
+
+        "Address": "TEST",
+
+        "CityID": 1,
+
+        "StateID": 1,
+
+        "CountryID": 1,
+
+        "ZipCode": "t5a0c5",
+
+        "EmailID": "test@beyondroot.com",
+
+        "PrimaryPhone": "111-111-1111",
+
+        "SpecialInstructions": "this is special",
+
+        "BrokerName": "richard",
+
+        "SecondaryPhone": "1111111111",
+
+        "Website": "TEST",
+
+        "ContactName": "Baljeet",
+
+        "OpeningTime": "2018-04-13T08:30:00",
+
+        "ClosingTime": "2018-04-13T16:30:00",
+
+        "AccountNo": "12345",
+
+        "PrimaryContactPosition": "TEST",
+
+        "PrimaryContactPhone": "11111111111",
+
+        "SecondaryContactName": "TEST",
+
+        "SecondaryContactPosition": "TEST",
+
+        "AdditionalNotes": "TEST IS ADDITIONAL FEATURE",
+
+        "IsActive": true,
+
+        "Notify": true,
+
+        "PhoneExtension": "123"
+
+     
+
+     
+
+    }
+
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+CustomerID
+
+Int
+
+yes(Only for  Updation )
+
+CustomerName
+
+String
+
+Yes, Max 100 limit
+
+PrimaryPhone
+
+String
+
+Yes, Length 10
+
+CityID
+
+Int  
+
+Yes
+
+StateID
+
+Int
+
+Yes
+
+CountryID
+
+Int
+
+Yes
+
+ZipCode
+
+String
+
+Yes
+
+EmailID
+
+String
+
+Yes
+
+SpecialInstructions
+
+String
+
+No
+
+BrokerName
+
+String
+
+No
+
+Website
+
+String
+
+No
+
+ContactName
+
+String
+
+No
+
+OpeningTime
+
+DateTime
+
+No
+
+ClosingTime
+
+DateTime
+
+No
+
+AccountNo
+
+String
+
+No
+
+PrimaryContactPosition
+
+String
+
+No
+
+PrimaryContactPhone
+
+String
+
+No
+
+SecondaryContactPosition
+
+String
+
+No
+
+AdditionalNotes
+
+String
+
+No
+
+PhoneExtension
+
+String
+
+No
+
+Notify
+
+Bool
+
+No
+
+
+
+
+
+API Response-
+
+
+Updation Time
+
+ {
+
+    "Success": true,
+
+    “Customer” : {.....},
+
+    "Message": "Customer updated successfully"
+
+}
+
+
+Add Time
+
+{
+
+    "Success": true,
+
+    “Customer” : {.....},
+
+    "Message": "Customer added successfully"
+
+}
+
+
+
+
+
+
+API  : GetCustomer
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetCustomer?id=5500
+
+ 
+
+ Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+
+   {
+
+    "Success": true,
+
+    "Customer": {
+
+        "CustomerID": 24903,
+
+        "CustomerName": "AAKASH EDIT",
+
+        "Address": "TEST",
+
+        "CityID": 1,
+
+        "StateID": 1,
+
+        "CountryID": 1,
+
+        "ZipCode": "T5A0C5",
+
+        "EmailID": "test@beyondroot.com",
+
+        "PrimaryPhone": "111-111-1111",
+
+        "SpecialInstructions": "THIS IS SPECIAL",
+
+        "BrokerName": "richard",
+
+        "SecondaryPhone": "1111111111",
+
+        "Website": "TEST",
+
+        "ContactName": "AJAY",
+
+        "OpeningTime": "2018-04-13T08:30:00",
+
+        "ClosingTime": "2018-04-13T16:30:00",
+
+        "AccountNo": "12345",
+
+        "PrimaryContactPosition": "TEST",
+
+        "PrimaryContactPhone": "11111111111",
+
+        "SecondaryContactName": "TEST",
+
+        "SecondaryContactPosition": "TEST",
+
+        "AdditionalNotes": "TEST IS ADDITIONAL FEATURE",
+
+        "NotificationType": "",
+
+        "IsActive": true,
+
+        "Notify": true,
+
+        "PhoneExtension": "123",
+
+        "CityName": null,
+
+        "StateName": null,
+
+        "StateAbb": null,
+
+        "CountryName": null,
+
+        "Notification": false,
+
+        "CreatedBy": 1470,
+
+        "ModifyBy": 1470,
+
+        "GroupName": null,
+
+        "GroupId": 0
+
+    }
+
+}
+
+
+
+
+
+
+API  : DeleteCustomer
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/DeleteCustomer?id=5500
+
+ 
+
+  Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+
+   {
+
+    "Success": true,
+
+    "Message": "Customer deleted successfully"
+
+}
+
+
+
+
+
+
+
+
+                           CRUD Operation For SubUser
+
+
+API  : GetAllUsers
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetAllUsers
+
+ 
+
+  Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+
+  {
+
+    "Success": true,
+
+    "Users": [
+
+        {
+
+            "UserID": 1486,
+
+            "ShipperID": 313,
+
+            "RoleID": 2,
+
+            "FirstName": "jittu kumar",
+
+            "LastName": "1",
+
+            "Email": "mani@beyondroot.com",
+
+            "Password": "7KwFcE/8MB0NF9uMJJmVSA==",
+
+            "IsActive": true
+
+        },
+
+
+}
+
+
+
+
+API  : AddOrEditUser
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/AddOrEditUser
+
+
+Json Request-
+
+For Add-
+
+  {
+
+            "UserID": 0,
+
+           
+
+            "FirstName":"jittu kumar" ,
+
+            "LastName": "kumar",
+
+            "Email": "Manis@beyondroot.com",
+
+           
+
+        }
+
+
+
+For Edit
+
+  {
+
+            "UserID": 1478,
+
+           
+
+            "FirstName":"jittu" ,
+
+            "LastName": "1",
+
+            "Email": "Manis@beyondroot.com",
+
+           
+
+        }
+
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+UserID
+
+Int
+
+yes(Only for  Updation )
+
+FirstName
+
+String
+
+Yes
+
+LastName
+
+String
+
+Yes
+
+Email
+
+String
+
+Yes
+
+
+API Response-
+
+
+
+Updation Time-
+
+ {
+
+    "Success": true,
+
+    "Message": "User  updated successfully"
+
+}
+
+
+
+
+
+Add Time-
+
+{
+
+    "Success": true,
+
+    "Message": "User added successfully"
+
+}
+
+
+
+
+
+API  : GetUser
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetUser?id=1478
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+{
+
+    "Success": true,
+
+    "User": {
+
+        "UserID": 1478,
+
+        "ShipperID": 313,
+
+        "RoleID": 2,
+
+        "FirstName": "AJAY",
+
+        "LastName": "PUNDIR",
+
+        "Email": "test@beyondroot.com",
+
+        "Password": "zhLzfHRu/law1xiynpEb9Q==",
+
+        "IsActive": true
+
+    }
+
+}
+
+
+
+
+
+
+API  : DeleteUser
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/DeleteUser?id=1478
+
+ 
+
+ Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+
+   {
+
+    "Success": true,
+
+    "Message": "User deleted successfully"
+
+}
+
+
+
+
+
+
+
+                 Get & Update Operation For Shipper
+
+
+API  : ShipperSetting
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/ShipperSetting
+
+
+
+Json Request-
+
+{
+
+       
+
+        "ShipperName": "SMART",
+
+     
+
+        "Address1": "11715 180 ST NW",
+
+        "CityID": 1,
+
+        "StateID": 1,
+
+        "CountryID": 1,
+
+        "PrimaryPhone": "111-111-1111",
+
+        "SecondaryPhone": null,
+
+       
+
+        "SpecialInstruction": "HELLO GUYS",
+
+        "AccountNo": "1234",
+
+        "ContactName": "AJAY PUNDIR",
+
+        "FirstName": "AJAY",
+
+        "LastName": "PUNDIR",
+
+        "EmailID": "test@beyondroot.com",
+
+        "ZipCode": "T5A 0C5",
+
+        "OpeningTime": "2018-04-12T08:00:00",
+
+        "ClosingTime": "2018-04-12T17:00:00",
+
+        "IsActive": true,
+
+           "LabelPages": 2,
+
+        "BOLPages": 2,
+
+        "CustomsBroker": "RICHARD",
+
+        "PhoneExtension": null,
+
+        "IsReferenceRequired": false,
+
+        "IsPORequired": false,
+
+        "NotesForPickupDriver": "HELLO THIS IS SPECIAL INSTRUCTION",
+
+        "RateResultTypeId": 3,
+
+        "IsNumberedShippingLabel": false,
+
+        "IsFullPageShippingLable": false,
+
+        "IsNotFullPageShippingLable": false,
+
+        "PrePayCharge": true,
+
+        "BOLDimensions": 2,
+
+        "HasBatchShipment": true,
+
+          "WeightDimentionType": 1,
+
+        "BOLWEnabled": true,
+
+        "IsAccountNumFilterOn": false,
+
+        "IsAutoFocusOnAccountNo": false,
+
+        "DefaultProductId": 823,
+
+        "DefaultPackageTypeId": 3129
+
+    }
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+FirstName
+
+String
+
+Yes
+
+LastName
+
+String
+
+Yes
+
+ShipperName
+
+String
+
+Yes
+
+EmailID
+
+String
+
+Yes
+
+ZipCode
+
+String
+
+Yes
+
+Address1
+
+String
+
+Yes
+
+CityID
+
+Int
+
+Yes
+
+CountryID
+
+Int  
+
+Yes
+
+StateID
+
+Int
+
+Yes
+
+PrimaryPhone
+
+String  
+
+Yes
+
+PhoneExtension
+
+String  
+
+NO
+
+SecondaryPhone
+
+String  
+
+NO
+
+SpecialInstruction
+
+String  
+
+NO
+
+AccountNo
+
+String
+
+NO
+
+OpeningTime
+
+DateTime
+
+NO
+
+ClosingTime
+
+DateTime
+
+NO
+
+LabelPages
+
+Int
+
+Yes
+
+BOLPages
+
+Int
+
+Yes
+
+CustomsBroker
+
+String
+
+NO
+
+RateResultTypeId
+
+Int
+
+NO
+
+IsReferenceRequired
+
+Bool
+
+NO
+
+IsPORequired
+
+Bool
+
+NO
+
+NotesForPickupDriver
+
+String
+
+NO
+
+IsNumberedShippingLabel
+
+Bool
+
+NO
+
+IsFullPageShippingLable
+
+Bool
+
+NO
+
+BOLDimension
+
+Int
+
+NO
+
+HasBatchShipment
+
+Bool
+
+NO
+
+WeightDimentionType
+
+Short
+
+NO
+
+IsAccountNumFilterOn
+
+bool
+
+NO
+
+IsAutoFocusOnAccountNo
+
+Bool  
+
+NO
+
+BOLWEnabled
+
+Bool
+
+NO
+
+DefaultProductId
+
+Int
+
+NO
+
+DefaultPackageTypeId
+
+Int 
+
+NO
+
+
+API Response-
+
+
+{
+
+    "Success": true,
+
+    "Message": "Shipper edited succesfully."
+
+}
+
+
+
+
+
+
+
+
+
+API  : GetShipper
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetShipper
+
+ 
+
+ 
+
+
+
+API Response-
+
+
+{
+
+    "Success": true,
+
+    "Shipper": {
+
+        "ShipperID": 313,
+
+        "ShipperName": "SMART",
+
+        "Address1": "11715 180 ST NW",
+
+        "CityID": 1,
+
+        "StateID": 1,
+
+        "CountryID": 1,
+
+        "PrimaryPhone": "111-111-1111",
+
+        "SecondaryPhone": null,
+
+        "SpecialInstruction": "HELLO GUYS",
+
+        "DateAdded": "2016-09-29T10:31:53.25",
+
+        "AccountNo": "1234",
+
+        "FirstName": "AJAY",
+
+        "LastName": "PUNDIR",
+
+        "EmailID": "ajay@beyondroot.com",
+
+        "ZipCode": "T5A 0C5",
+
+        "OpeningTime": "2018-04-12T00:00:00",
+
+        "ClosingTime": "2018-04-12T00:00:00",
+
+        "IsActive": true,
+
+        "CityName": "EDMONTON",
+
+        "StateName": "ALBERTA",
+
+        "CountryName": "Canada",
+
+        "LabelPages": 2,
+
+        "BOLPages": 2,
+
+        "SalesRepresentativeId": 2,
+
+        "CustomsBroker": "RICHARD",
+
+        "PhoneExtension": null,
+
+        "StateAbb": "AB",
+
+        "IsReferenceRequired": false,
+
+        "IsPORequired": false,
+
+        "NotesForPickupDriver": "HELLO THIS IS SPECIAL INSTRUCTION",
+
+        "RateResultTypeId": 3,
+
+        "AdminRateResultTypeId": 3,
+
+        "IsNumberedShippingLabel": false,
+
+        "IsNotNumberedShippingLabel": true,
+
+        "IsFullPageShippingLable": false,
+
+        "IsNotFullPageShippingLable": true,
+
+        "BOLDimension": 2,
+
+        "BOLDimensionList": [
+
+            {
+
+                "Selected": false,
+
+                "Text": "8.5 x 11\" - Letter",
+
+                "Value": "1"
+
+            },
+
+            {
+
+                "Selected": false,
+
+                "Text": "4 x 6\" - Thermal Label",
+
+                "Value": "2"
+
+            }
+
+        ],
+
+        "LoomisAccountNo": "HB4499",
+
+        "SchedulePickupForAllShipments": false,
+
+        "EnableReadyDate": false,
+
+        "ReadyTime": "2018-04-23T08:00:00",
+
+        "HasBatchShipment": true,
+
+        "AdminAllowBatchShipment": true,
+
+        "AdminAllowDimsNotRequired": true,
+
+        "WeightDimentionType": 1,
+
+        "BOLWEnabled": true,
+
+        "BOLWEnabledModel": true,
+
+        "FHSNotification": false,
+
+        "IsFHSNotification": false,
+
+        "THSNotification": false,
+
+        "IsTHSNotification": false,
+
+        "NEmail": null,
+
+        "IsAccountNumFilterOn": false,
+
+        "IsAutoFocusOnAccountNo": false,
+
+        "DefaultProductId": 823,
+
+        "DefaultPackageTypeId": 3129
+
+    }
+
+}
+
+
+
+
+
+
+                  CRUD Operation For Product
+
+
+API  : GetAllProducts
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetAllProducts
+
+ 
+
+ Request Parameters
+
+Search  - This is query string parameter. Passing value in search query string will filter results.
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+
+  {
+
+    "Success": true,
+
+    "Products": [
+
+        {
+
+            "ProductID": 822,
+
+            "ShipperID": 313,
+
+            "ProductName": "DG",
+
+            "IsDangerous": true,
+
+            "IsShipToFromUSA": false,
+
+            "DGClass": "1.1",
+
+            "DGClassSuffix": "A",
+
+            "DGGroup": "I",
+
+            "DGNumber": "1234",
+
+            "NMFCNumber": "",
+
+            "NMFCClass": "",
+
+            "EmergencyPhoneNumber": "123-456-7899",
+
+            "DGSubsidiaryClass": null,
+
+            "IsActive": true
+
+        },
+
+
+
+}
+
+
+
+
+API  : AddOrEditProduct
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/AddOrEditProduct
+
+
+Json Request-
+
+For Add NonDG Product  -
+
+ 
+
+
+         {
+
+        "ProductID": 0,
+
+        "ProductName": "NONDG",
+
+        "IsDangerous": false,
+
+        "IsShipToFromUSA": false
+
+   }
+
+
+For Add DG Product  -
+
+         {
+
+        "ProductID": 0,
+
+     
+
+        "ProductName": "NONDG",
+
+        "IsDangerous": false,
+
+        "IsShipToFromUSA": false,
+
+          "DGClass": "1.3",
+
+        "DGClassSuffix": "C",
+
+        "DGGroup": "I",
+
+        "DGNumber": "1542",
+
+       
+
+        "EmergencyPhoneNumber": "123-456-1233",
+
+        "SubsidiaryClass": “Test”,
+
+
+    }
+
+           
+
+       
+
+
+For Edit
+
+  {
+
+           "ProductID": 823,
+
+        "ProductName": "NONDG",
+
+        "IsDangerous": false,
+
+        "IsShipToFromUSA": false
+
+           
+
+        }
+
+
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+ProductID
+
+Int
+
+yes(Only for  Updation )
+
+ProductName
+
+String
+
+Yes
+
+IsDangerous
+
+Bool
+
+No
+
+IsShipToFromUSA
+
+Bool
+
+No
+
+DGClass
+
+String
+
+Yes (IsDangerous=true)
+
+DGClassSuffix
+
+String
+
+Yes (IsDangerous=true)
+
+DGGroup
+
+String
+
+Yes (IsDangerous=true)
+
+DGNumber
+
+String
+
+Yes (IsDangerous=true)
+
+EmergencyPhoneNumber
+
+String
+
+Yes (IsDangerous=true)
+
+SubsidiaryClass
+
+String
+
+Yes (IsDangerous=true)
+
+NMFCNumber
+
+String
+
+No
+
+NMFCClass
+
+String
+
+NO
+
+
+
+
+API Response-
+
+
+
+Updation Time
+
+ {
+
+    "Success": true,
+
+    "Message": "Product  updated successfully"
+
+}
+
+
+
+
+Add Time
+
+{
+
+    "Success": true,
+
+    "Message": "Product added successfully"
+
+}
+
+
+
+
+
+API  : GetUser
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetProduct?id=823
+
+ 
+
+
+API Response-
+
+{
+
+    "Success": true,
+
+    "Product": {
+
+        "ProductID": 823,
+
+        "ShipperID": 313,
+
+        "ProductName": "NONDG",
+
+        "IsDangerous": false,
+
+        "IsShipToFromUSA": false,
+
+        "DGClass": "",
+
+        "DGClassSuffix": "",
+
+        "DGGroup": "",
+
+        "DGNumber": "",
+
+        "NMFCNumber": "",
+
+        "NMFCClass": "",
+
+        "EmergencyPhoneNumber": "",
+
+        "DGSubsidiaryClass": null,
+
+        "IsActive": true
+
+    }
+
+}
+
+
+
+
+
+
+
+API  : DeleteProduct
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/DeleteProduct?id=823
+
+ 
+
+  Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+
+   {
+
+    "Success": true,
+
+    "Message": "Product deleted successfully"
+
+}
+
+
+
+
+
+
+                            CRUD Operation For Packages
+
+
+API  : GetAllPackages
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetAllPackages
+
+ Request Parameters
+
+Search  - This is query string parameter. Passing value in search query string will filter results.
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+ 
+
+
+INFORMATION - There are some default system packages.
+
+ENVELOP, SKIDS, BOXES, CRATES, PALLETS, Purolator Express Envelope, Purolator Express Pack
+
+Are default system packages.
+
+
+API Response-
+
+
+{
+
+    "Success": true,
+
+    "Packages": [
+
+        {
+
+            "PackageID": 3127,
+
+            "ShipperID": 313,
+
+            "PackageTypeName": "Baljeet",
+
+            "DateAdded": "2016-09-29T10:31:53.297",
+
+            "DateEdited": "2018-04-12T00:00:00",
+
+            "IsActive": true,
+
+            "IsDefaultPackageType": false,
+
+            "CarrierId": null,
+
+            "Width": null,
+
+            "Length": null,
+
+            "Height": null,
+
+            "IsCourier": false,
+
+            "MaxWeight": null
+
+        },
+
+        {
+
+            "PackageID": 3128,
+
+            "ShipperID": 313,
+
+            "PackageTypeName": "BALES",
+
+            "DateAdded": "2016-09-29T10:31:53.297",
+
+            "DateEdited": "0001-01-01T00:00:00",
+
+            "IsActive": true,
+
+            "IsDefaultPackageType": false,
+
+            "CarrierId": null,
+
+            "Width": null,
+
+            "Length": null,
+
+            "Height": null,
+
+            "IsCourier": false,
+
+            "MaxWeight": null
+
+        }
+
+}
+
+
+
+
+
+
+API  : AddOrEditPackage
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/AddOrEditPackage
+
+
+Json Request-
+
+For Add-
+
+  {
+
+            "PackageId": 0,
+
+            "PackageName":"Bags" ,
+
+        }
+
+
+
+For Edit
+
+  {
+
+            "PackageId": 3129,
+
+            "PackageName":"Bags" ,
+
+           
+
+        }
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+Name
+
+Type
+
+Required
+
+PackageId
+
+Int
+
+yes(Only for  Updation )
+
+PackageName
+
+String
+
+Yes
+
+
+API Response-
+
+{
+
+For Add-
+
+  {
+
+“Package added successfully.”,
+
+          “Package” : {.....}
+
+    }
+
+
+
+For Edit
+
+  {
+
+         “Message” : “Package Updated successfully.”
+
+          “Package” : {.....}
+
+        }
+
+}
+
+
+
+API  : GetPackage
+
+Method Type : Get
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/GetPackage?id=3129
+
+ 
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+API Response-
+
+{
+
+    "Success": true,
+
+    "Package": {
+
+        "PackageID": 3127,
+
+        "ShipperID": 313,
+
+        "PackageTypeName": "Bag",
+
+        "DateAdded": "2016-09-29T10:31:53.297",
+
+        "DateEdited": "2018-04-12T00:00:00",
+
+        "IsActive": true,
+
+        "IsDefaultPackageType": false,
+
+        "CarrierId": null,
+
+        "Width": null,
+
+        "Length": null,
+
+        "Height": null,
+
+        "IsCourier": false,
+
+        "MaxWeight": null
+
+    }
+
+}
+
+
+
+
+
+
+
+API  : DeletePackage
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/DeletePackage?id=3129
+
+ 
+
+ Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+API Response-
+
+
+   {
+
+    "Success": true,
+
+    "Message": "Package deleted successfully"
+
+}
+
+
+
+
+
+
+API  : OutboundSummaryReport
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/OutboundSummaryReport 
+
+
+Json Request-
+
+{
+
+ "Enddate" : "2018/04/16",
+
+  "StartDate" : "2018/04/4",
+
+}
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+EndDate
+
+Datetime
+
+yes
+
+StartDate
+
+Datetime
+
+Yes
+
+
+
+
+API Response-
+
+
+{
+
+    "Success": true,
+
+    "Report": {
+
+        "ShipperID": 313,
+
+        "ShipperName": "SMART",
+
+        "StartDate": "2018-04-04T00:00:00",
+
+        "EndDate": "2018-04-16T00:00:00",
+
+        "IsInitial": false,
+
+        "ColumnsVisible": [
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1"
+
+        ],
+
+        "PrintPath": "https://api.smarttshipping.ca/api/carrierapi/PrintOutboundSummaryReport?startDate=4/4/2018 12:00:00 AM&endDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2",
+
+        "PrintCsv": "https://api.smarttshipping.ca/api/carrierapi/OutboundReportCsv?startDate=4/4/2018 12:00:00 AM&endDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2",
+
+        "Shipments": [
+
+            {
+
+                "BookingNo": "329021204758",
+
+                "BLNo": "1-8162-3686",
+
+                "RefNo": "",
+
+                "PONo": "",
+
+                "ShipDate": "2018-04-04T00:07:07.153",
+
+                "Consignee": "AJAY",
+
+                "CityName": "SHERWOOD PARK",
+
+                "StateName": "AB",
+
+                "Qty": 1,
+
+                "ProductName": null,
+
+                "Weight": 1,
+
+                "TermName": "BMCO",
+
+                "CarrierName": "PUROLATOR"
+
+            },
+
+            {
+
+                "BookingNo": "1Z6XW4742097211598",
+
+                "BLNo": "3-6107",
+
+                "RefNo": "",
+
+                "PONo": "",
+
+                "ShipDate": "2018-04-04T06:40:44.843",
+
+                "Consignee": "TEST SANKET",
+
+                "CityName": "EDMONTON",
+
+                "StateName": "AB",
+
+                "Qty": 1,
+
+                "ProductName": null,
+
+                "Weight": 30,
+
+                "TermName": "3P(b)",
+
+                "CarrierName": "UPS"
+
+            },
+
+            {
+
+                "BookingNo": "1Z6XW4742097993253",
+
+                "BLNo": "3-60981-1237",
+
+                "RefNo": "",
+
+                "PONo": "",
+
+                "ShipDate": "2018-04-04T08:24:43.973",
+
+                "Consignee": "TEST SANKET",
+
+                "CityName": "EDMONTON",
+
+                "StateName": "AB",
+
+                "Qty": 1,
+
+                "ProductName": null,
+
+                "Weight": 30,
+
+                "TermName": "3P(a)",
+
+                "CarrierName": "UPS"
+
+            }
+
+}
+
+API  : PrintOutboundSummaryReport
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/PrintOutboundSummaryReport?startDate=4/4/2018 12:00:00 AM&endDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2
+
+
+API Response-
+
+
+{
+
+“Pdf will be show on browser for print.”
+
+}
+
+
+
+API  : OutboundReportCsv
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/OutboundReportCsv?startDate=4/4/2018 12:00:00 AM&endDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2
+
+
+API Response-
+
+
+{
+
+“CSv file will be download on browser.”
+
+}
+
+
+
+
+API  : CustomSummaryReport
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/CustomSummaryReport 
+
+
+Json Request-
+
+{
+
+ "Enddate" : "2018/04/16",
+
+  "StartDate" : "2018/04/4",
+
+ "ShipmentTypeId":1
+
+}
+
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+EndDate
+
+Datetime
+
+yes
+
+StartDate
+
+Datetime
+
+Yes
+
+ShipmentTypeId
+
+int
+
+Yes (default use 1 by API )
+
+
+1-Outbound
+
+2-Inbound
+
+3-ThirdParty
+
+4-All
+
+
+
+
+API Response-
+
+
+{
+
+    "Success": true,
+
+    "Report": {
+
+        "StartDate": "2018-04-04T00:00:00",
+
+        "EndDate": "2018-04-16T00:00:00",
+
+        "ShipperName": null,
+
+        "IsInitial": false,
+
+        "ShipperID": 313,
+
+        "ShipmentTypeId": 1,
+
+        "SearchFor": null,
+
+        "ColumnsVisible": "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+
+        "ColumnHeaders": null,
+
+        "ColumnNames": null,
+
+        "ColumnsVisibleList": [
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1"
+
+        ],
+
+        "ColumnWidths": null,
+
+        "ColumnOrders": null,
+
+        "PrintPath": "https://api.smarttshipping.ca/api/carrierapi/PrintCustomSummaryReport?StartDate=4/4/2018 12:00:00 AM&EndDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2&shipmentTypeId=1&columnsVisible=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+
+        "PrintCsv": "https://api.smarttshipping.ca/api/carrierapi/CustomReportCsv?StartDate=4/4/2018 12:00:00 AM&EndDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2&shipmentTypeId=1&columnsVisible=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+
+        "ColumnData": null,
+
+        "CustomsReportListModels": [
+
+            {
+
+                "BookingNo": null,
+
+                "BLNo": "1-9701-7219",
+
+                "RefNo": "",
+
+                "PONo": "",
+
+                "ShipDate": "2018-04-10T06:34:57.487",
+
+                "Consignee": "ADD VIA API",
+
+                "CityName": "EDMONTON",
+
+                "StateName": "AB",
+
+                "Qty": 1,
+
+                "ProductName": "NONDG",
+
+                "Weight": 15,
+
+                "TermName": "BMCO",
+
+                "CarrierName": "ACE COURIER",
+
+                "ShipperName": "SMART"
+
+            }
+
+}
+
+
+
+API  : CustomReportCsv
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/CustomReportCsv?StartDate=4/4/2018 12:00:00 AM&EndDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2&shipmentTypeId=1&columnsVisible=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+
+API Response-
+
+
+{
+
+“CSv file will be download on browser.”
+
+}
+
+
+
+API  : PrintCustomSummaryReport
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/PrintCustomSummaryReport?StartDate=4/4/2018 12:00:00 AM&EndDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2&shipmentTypeId=1&columnsVisible=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+
+API Response-
+
+{
+
+“Pdf will be show on browser for print.”
+
+}
+
+
+
+
+API  : FreightBillAuditReport
+
+Method Type : Post
+
+Request Header : apikey
+
+Url : https://api.smarttshipping.ca/api/carrierApi/FreightBillAuditReport 
+
+
+Json Request-
+
+{
+
+ "Enddate" : "2018/04/16",
+
+  "StartDate" : "2018/04/4",
+
+ "ShipmentTypeId":1
+
+}
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+EndDate
+
+Datetime
+
+yes
+
+StartDate
+
+Datetime
+
+Yes
+
+ShipmentTypeId
+
+int
+
+Yes (default use 1 by API )
+
+
+1-Outbound
+
+2-Inbound
+
+3-ThirdParty
+
+4-All
+
+
+
+
+API Response-
+
+
+{
+
+    "Success": true,
+
+    "Report": {
+
+        "StartDate": "2018-04-04T00:00:00",
+
+        "EndDate": "2018-04-16T00:00:00",
+
+        "Shipments": null,
+
+        "IsInitial": false,
+
+        "ShipperID": 313,
+
+        "SalesmanID": 0,
+
+        "ColumnsVisibleList": [
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1",
+
+            "1"
+
+        ],
+
+        "ColumnsVisible": "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+
+        "ShipmentTypeId": 1,
+
+        "PrintPath": "http://lsmarttshipping.azurewebsites.net/api/carrierapi/PrintFreightBillAuditReport?StartDate=4/4/2018 12:00:00 AM&EndDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2&shipmentTypeId=1&columnsVisible=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+
+        "PrintCsv": "https://api.smarttshipping.ca/api/carrierapi/FreightBillAuditCsv?StartDate=4/4/2018 12:00:00 AM&EndDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2&shipmentTypeId=1&columnsVisible=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+
+        "FreightShipmentListModels": [
+
+            {
+
+                "BookingNo": null,
+
+                "BLNo": "1-9701-7219",
+
+                "RefNo": "",
+
+                "PONo": "",
+
+                "ShipDate": "2018-04-10T06:34:57.487",
+
+                "Consignee": "ADD VIA API",
+
+                "CityName": "EDMONTON",
+
+                "Qty": 1,
+
+                "ProductName": null,
+
+                "Weight": 15,
+
+                "Notices": "",
+
+                "BaseCarrierPrice": 10.79,
+
+                "Audited": "",
+
+                "StateName": "AB",
+
+                "CarrierName": "ACE COURIER",
+
+                "ShipperName": "SMART"
+
+            }
+
+
+}
+
+
+
+
+
+
+API  : FreightBillAuditCsv
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/FreightBillAuditCsv?StartDate=4/4/2018 12:00:00 AM&EndDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2&shipmentTypeId=1&columnsVisible=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+
+API Response-
+
+
+{
+
+“CSv file will be download on browser.”
+
+}
+
+
+
+API  : PrintFreightBillAuditReport
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/PrintFreightBillAuditReport?StartDate=4/4/2018 12:00:00 AM&EndDate=4/16/2018 12:00:00 AM&apikey=944db72f-ed13-4ebd-9b43-88cbe847bae2&shipmentTypeId=1&columnsVisible=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+
+API Response-
+
+{
+
+“Pdf will be show on browser for print.”
+
+}
+
+
+
+
+
+
+
+
+API  : GetCompeletedShipments
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetCompeletedShipments?days=15&searchKey=AAkash
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+Days
+
+Long
+
+No(By default we get shipment 14 days old.)
+
+SearchKey
+
+string
+
+No
+
+
+API Response-
+
+{
+
+    "Success": true,
+
+    "Shipments": [
+
+        {
+
+            "CostStr": null,
+
+            "ShipmentID": 123456,
+
+            "ShipperID": 0,
+
+            "CustomerName": "CONSIGNEE CUSTOMER NAME",
+
+            "ShipperName": null,
+
+            "Quantity": 2,
+
+            "Weight": "54",
+
+            "BLNumber": "1-4109-P90S",
+
+            "CarrierName": "ROSENAU TRANSPORT",
+
+            "APIServiceName": null,
+
+            "RefNumber": "",
+
+            "EmailAddress": null,
+
+            "ActivityMessage": null,
+
+            "PONumber": "",
+
+            "AddedDate": "2018-04-12T11:06:44.53",
+
+            "AddedDateStr": "4/12/2018 11:06:44 AM",
+
+            "IsComplete": false,
+
+            "ImagePath": null,
+
+            "AdminComment": null,
+
+            "AdminEnteredComments": null,
+
+            "BookingNo": null,
+
+            "PickupNo": null,
+
+            "UserNotes": null,
+
+            "RowNum": 0,
+
+            "Type": "To",
+
+            "TermID": 2,
+
+            "ShipmentDate": "2018-04-12T22:00:00",
+
+            "IsCrossShipperShipment": 0,
+
+            "IsDemoMode": false,
+
+            "TotalRowCount": 0,
+
+            "OperationType": null,
+
+            "IsCancelled": false,
+
+            "MultiLabels": null,
+
+            "IsExtraInsurance": null,
+
+            "DateLastEdited": "0001-01-01T00:00:00",
+
+            "BIDNumber": 3251144365
+
+        },
+
+        {
+
+            "CostStr": null,
+
+            "ShipmentID": 12348,
+
+            "ShipperID": 0,
+
+            "CustomerName": "COSNIGNEE NAME HERE",
+
+            "ShipperName": null,
+
+            "Quantity": 1,
+
+            "Weight": "50",
+
+            "BLNumber": "1-2823-P49S",
+
+            "CarrierName": "APPS CARGO",
+
+            "APIServiceName": null,
+
+            "RefNumber": "",
+
+            "EmailAddress": null,
+
+            "ActivityMessage": null,
+
+            "PONumber": "",
+
+            "AddedDate": "2018-04-12T04:33:53.19",
+
+            "AddedDateStr": "4/12/2018 4:33:53 AM",
+
+            "IsComplete": false,
+
+            "ImagePath": null,
+
+            "AdminComment": "Kindly note that our quoting department is working on your quote....",
+
+            "AdminEnteredComments": null,
+
+            "BookingNo": null,
+
+            "PickupNo": null,
+
+            "UserNotes": null,
+
+            "RowNum": 0,
+
+            "Type": "To",
+
+            "TermID": 2,
+
+            "ShipmentDate": "2018-04-12T02:00:00",
+
+            "IsCrossShipperShipment": 0,
+
+            "IsDemoMode": false,
+
+            "TotalRowCount": 0,
+
+            "OperationType": null,
+
+            "IsCancelled": false,
+
+            "MultiLabels": null,
+
+            "IsExtraInsurance": null,
+
+            "DateLastEdited": "0001-01-01T00:00:00",
+
+            "BIDNumber": 325120432
+
+        }
+
+    ]
+
+
+
+
+
+API  : GetSavedShipments
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetSavedShipments?searchKey=AAkash
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+SearchKey
+
+string
+
+No
+
+
+API Response-
+
+{
+
+   {
+
+    "Success": true,
+
+    "Shipments": [
+
+        {
+
+            "ShipmentID": 52589,
+
+            "CustomerName": "<b>AAKASH EDIT<br/></b>EDMONTON, AB",
+
+            "CityName": null,
+
+            "StateAbb": null,
+
+            "Quantity": 1,
+
+            "Weight": "15",
+
+            "AdminComment": "",
+
+            "Status": "Waiting For Completion",
+
+            "SpecialID": 0,
+
+            "RefNumber": "",
+
+            "PONumber": "",
+
+            "AddedDate": "2018-04-18T08:03:30.99",
+
+            "ExpiryDate": "May 18 2018  8:03AM",
+
+            "IsComplete": false,
+
+            "BLNumber": "1-5182-2960",
+
+            "IsQuote": false,
+
+            "AddedDateStr": "4/18/2018 8:03:30 AM",
+
+            "AdminEnteredComments": "",
+
+            "UserNotes": "",
+
+            "Type": "To",
+
+            "IsSpecialAssitanceRequested": false
+
+        }
+
+
+}
+
+
+
+API  : GetShipmentDetail
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetShipmentDetail?ShipmentId=52589
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+Name
+
+Type
+
+Required
+
+ShipmentId
+
+string
+
+Yes
+
+
+API Response-
+
+{
+
+   {
+
+    "Success": true,
+
+    "Shipments": {
+
+        "IsImperial": false,
+
+        "ShipmentTypeId": 1,
+
+        "ShipmentId": 0,
+
+        "PastBolNumber": null,
+
+        "OperationType": null,
+
+        "IsEnvelopePackage": false,
+
+        "TermId": 2,
+
+        "BlNumber": "1-5182-2960",
+
+        "DGClassId": 0,
+
+        "APICarrierAccountNumber": null,
+
+        "DropOff": false,
+
+        "PONumber": "",
+
+        "ReferenceNumber": "",
+
+        "ShipToAttnOf": null,
+
+        "CustomsBrokerType": null,
+
+        "CustomsBrokerName": null,
+
+        "ImporterOfRecordType": null,
+
+        "ImporterOfRecordName": null,
+
+        "ShipmentTime": "2018-04-18T00:00:00",
+
+        "ShipmentDate": "2018-04-21T02:30:00",
+
+        "ShipmentDateOrigin": null,
+
+        "SpecialInstruction": "",
+
+        "DriverInstructions": null,
+
+        "IsSpecialAssitanceRequested": false,
+
+        "IsNotify": false,
+
+        "IsSavedShipment": false,
+
+        "IsComplete": false,
+
+        "IsCancel": false,
+
+        "IsAllServices": false,
+
+        "ImportExportType": null,
+
+        "UserRequestForSA": null,
+
+        "ProductValue": 0,
+
+        "ProductValueCurrency": null,
+
+        "IsTermSuggested": false,
+
+        "AttachmentFilesPaths": null,
+
+        "Fragile": false,
+
+        "SaturdayDelivery": false,
+
+        "ChainOfSignature": false,
+
+        "NoSignatureRequired": false,
+
+        "PackTypeId": 0,
+
+        "ResidentialSignature": false,
+
+        "DeclaredValue": 0,
+
+        "DirectDelivery": false,
+
+        "SpecialHandling": false,
+
+        "IsReturnShipment": false,
+
+        "ShipmentItems": [
+
+            {
+
+                "UnitValue": 0,
+
+                "Quantity": 1,
+
+                "ProductID": 823,
+
+                "PackageID": 3129,
+
+                "Length": 12,
+
+                "Width": 12,
+
+                "Height": 12,
+
+                "Weight": 15,
+
+                "ProductName": null,
+
+                "NMFCNumber": "",
+
+                "NMFCClass": "-",
+
+                "PackageType": null,
+
+                "PackageName": null,
+
+                "PackagingGroupType": null,
+
+                "SubRiskClass": null,
+
+                "EmergencyPhoneNo": null,
+
+                "IsDefaultPackage": false,
+
+                "IsCourier": false,
+
+                "IsDangerous": false,
+
+                "IsContainDG": false,
+
+                "IsStackable": true,
+
+                "ShipmentContainsDGItems": null
+
+            }
+
+        ],
+
+        "ShipmentCustomers": [
+
+            {
+
+                "CustomerId": 24903,
+
+                "Name": "AAKASH EDIT",
+
+                "City": "EDMONTON",
+
+                "CityId": 1,
+
+                "CountryId": 1,
+
+                "StateId": 1,
+
+                "Email": "test@beyondroot.com",
+
+                "Country": "CAN",
+
+                "State": "AB",
+
+                "Phone": "111-111-1111",
+
+                "Address": "TEST",
+
+                "PostalCode": "T5A0C5",
+
+                "IsShipFrom": false,
+
+                "IsBillTo": false
+
+            },
+
+            {
+
+                "CustomerId": 21717,
+
+                "Name": "SMART",
+
+                "City": "EDMONTON",
+
+                "CityId": 1,
+
+                "CountryId": 1,
+
+                "StateId": 1,
+
+                "Email": "ajay@beyondroot.com",
+
+                "Country": "CAN",
+
+                "State": "AB",
+
+                "Phone": "111-111-1111",
+
+                "Address": "11715 180 ST NW",
+
+                "PostalCode": "T5A 0C5",
+
+                "IsShipFrom": true,
+
+                "IsBillTo": false
+
+            }
+
+        ],
+
+        "SelectedCarrier": null,
+
+        "Services": [],
+
+        "Attachments": null
+
+    }
+
+}
+
+
+
+
+
+
+API  :GetCountries
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetCountries
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+Response Parameters
+
+
+Countries
+
+Complex type (Countries)
+
+
+CountryId
+
+int
+
+
+CountryName
+
+String
+
+
+
+API Response-
+
+{
+
+    "Success": true,
+
+    "Countries": [
+
+        {
+
+            "CountryId": 1,
+
+            "CountryName": "Canada"
+
+        },
+
+
+],
+
+}
+
+
+
+
+API  : GetCities
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetCities
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+You can pass querystring “search” with a string value which will return all match cities.
+
+For e.g. https://api.smarttshipping.ca/api/carrierapi/GetCities?search=edmon
+
+This will return “Edmonton” kind of all matches.
+
+
+Response Parameters
+
+
+Cities
+
+
+
+CityId
+
+int
+
+
+CityName
+
+string
+
+
+API Response -
+
+{
+
+    "Success": true,
+
+"States": [
+
+        {
+
+            "CityId": 1,
+
+            "CityName": "EDMONTON"
+
+        },
+
+]
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+API  : GetStates
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetStates 
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+You can pass querystring “search” with a string value which will return all match cities.
+
+For e.g. https://api.smarttshipping.ca/api/carrierapi/GetStates?search=Albe
+
+This will return “Alberta” kind of all matches.
+
+
+Response Parameters
+
+
+States
+
+Complex type (States)
+
+
+StateId
+
+int
+
+
+StateName
+
+string
+
+
+StateAbb
+
+string
+
+
+
+API Response -
+
+
+
+
+
+"States": [
+
+        {
+
+            "StateId": 1,
+
+            "StateName": "ALBERTA"
+
+          "StateAbb": "AB"
+
+        }, .…
+
+]
+
+
+
+
+API  : AddressAutocomplete
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/AddressAutocomplete 
+
+
+Request Parameters
+
+search
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+Example Request:
+
+GET https://api.smarttshipping.ca/api/carrierapi/AddressAutocomplete?search=4552-25%20avenue
+
+apikey: YOUR-API-KEY-GOES-HERE
+
+
+Response Parameters
+
+
+API Response :  Returns maximum 5 suggestions based on passed search query string in api endpoint.
+
+Example of success response with boolean Success flag & Data field as Array of addresses with all address fields.
+
+
+{
+
+  "Success": true,
+
+  "Data": [
+
+    {
+
+      "CityId": 14139,
+
+      "StateId": 17,
+
+      "CountryId": 2,
+
+      "CityName": "Schiller Park",
+
+      "StateName": "IL",
+
+      "CountryName": "USA",
+
+      "Address": "4552 25th Avenue",
+
+      "PostalCode": "60131",
+
+      "Success": true,
+
+      "Message": null
+
+    },
+
+    ....
+
+    ,{
+
+      "CityId": 4126,
+
+      "StateId": 7,
+
+      "CountryId": 2,
+
+      "CityName": "Chowchilla",
+
+      "StateName": "CA",
+
+      "CountryName": "USA",
+
+      "Address": "4552-25 Avenue 24",
+
+      "PostalCode": "93610",
+
+      "Success": true,
+
+      "Message": null
+
+    }
+
+  ]
+
+}
+
+
+If no address matches then blank Data field
+
+
+{
+
+  "Success": true,
+
+  "Data": []
+
+}
+
+API  : GetTrackingUrl
+
+Method Type : Get
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetTrackingUrl?shipmentId=###
+
+Query String Parameter : shipmentId
+
+
+You will need to pass shipmentId to get tracking url for that shipment.
+
+
+Request Parameters
+
+
+Header
+
+Apikey :  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+Response Parameters
+
+
+Fields
+
+Complex type (Data)
+
+
+TrackingNumber
+
+string
+
+Courier company provided tracking number
+
+TrackingUrl
+
+String (URL)
+
+Courier company’s tracking website url,
+
+(including tracking number)
+
+
+API Response - Success Case
+
+{
+
+   "Success": true,
+
+   "Data":    {
+
+      "TrackingNumber": "331991701003",
+
+      "TrackingUrl": "https://www.purolator.com/purolator/ship-track/tracking-summary.page?pin=331991701003"
+
+   }
+
+}
+
+
+
+
+Failure case.
+
+
+{
+
+   "Success": false,
+
+   "ErrorMessage": "Shipment does not exist."
+
+}
+
+
+API  : ValidateAddressDetail
+
+Method Type : POST
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/ValidateAddressDetail
+
+
+You will pass the json body in request as below.  Cityname and Country Name is mandatory. You can pass other fields empty.  You will get ids in response. Please see examples below.
+
+
+POST Json Body :
+
+
+{
+
+   "cityName": null,
+
+  "stateName": null,
+
+  "countryName": null,
+
+  "address": null,
+
+  "postalCode": null,
+
+}
+
+
+EXAMPLE REQUEST-RESPONSE.
+
+{
+
+  "cityName": "Calgary",
+
+  "stateName": "",
+
+  "countryName": "Canada",
+
+  "address": null,
+
+  "postalCode": null
+
+}
+
+RESPONSE:
+
+{
+
+  "Success": true,
+
+  "Data": [{
+
+    "CityId": 21,
+
+    "StateId": 1,
+
+    "CountryId": 1,
+
+    "CityName": "CALGARY",
+
+    "StateName": "AB",
+
+    "CountryName": "Canada",
+
+    "Address": null,
+
+    "PostalCode": null,
+
+    "Success": false,
+
+    "Message": null
+
+  }, {
+
+    "CityId": 61103,
+
+    "StateId": 56,
+
+    "CountryId": 2,
+
+    "CityName": "CALGARY",
+
+    "StateName": "TX",
+
+    "CountryName": "United States",
+
+    "Address": null,
+
+    "PostalCode": null,
+
+    "Success": false,
+
+    "Message": null
+
+  }]
+
+}
+
+
+
+
+
+API  : GetAllPendingEODMShipments
+
+Method Type : GET
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetAllPendingEODMShipments
+
+
+This api method will return shipments list which are pending for the end of day manifest process.
+
+You can execute manifest using ‘ExecuteShipmentsEODM’ api method. It is the next call which will be needed.
+
+
+
+SAMPLE RESPONSE:
+
+
+{
+
+  "Success": true,
+
+  "Shipments": [{
+
+    "ShipmentID": 11111111,
+
+    "CustomerName": "TEST COMPANY",
+
+    "Quantity": 1,
+
+    "Weight": "1",
+
+    "BLNumber": "1-1731-1965",
+
+    "CarrierName": "CANADA POST",
+
+    "CustomerAddress": "EDMONTON, AB",
+
+    "RefNumber": "",
+
+    "EmailAddress": "email@emailserver.com",
+
+    "ActivityMessage": null,
+
+    "PONumber": "",
+
+    "AddedDate": "2020-04-30T09:56:16.347",
+
+    "AddedDateStr": "4/30/20 9:56:16 AM",
+
+    "IsComplete": false,
+
+    "ImagePath": null,
+
+    "AdminComment": null,
+
+    "AdminEnteredComments": null,
+
+    "BookingNo": "123456789012",
+
+    "PickupNo": null,
+
+    "UserNotes": null,
+
+    "RowNum": 2,
+
+    "Type": "To",
+
+    "TermID": 2,
+
+    "ShipmentDate": "2020-05-01T17:00:00",
+
+    "IsCrossShipperShipment": 0,
+
+    "IsDemoMode": false,
+
+    "TypeofEODM": 1,
+
+    "EODMTypeTitle": "Auto EODM at 1 PM",
+
+    "TotalRowCount": 2,
+
+    "MultiLabels": null
+
+  }, {
+
+    "ShipmentID": 222222,
+
+    "CustomerName": "CALGARY COMPANY 3",
+
+    "Quantity": 1,
+
+    "Weight": "2",
+
+    "BLNumber": "1-179-3336",
+
+    "CarrierName": "CANADA POST",
+
+    "CustomerAddress": "CALGARY, AB",
+
+    "RefNumber": "TEST",
+
+    "EmailAddress": "emailsample@sample.com",
+
+    "ActivityMessage": null,
+
+    "PONumber": "TEST",
+
+    "AddedDate": "2020-04-24T08:49:46.337",
+
+    "AddedDateStr": "4/24/20 8:49:46 AM",
+
+    "IsComplete": false,
+
+    "ImagePath": null,
+
+    "AdminComment": null,
+
+    "AdminEnteredComments": null,
+
+    "BookingNo": "123456789012",
+
+    "PickupNo": null,
+
+    "UserNotes": null,
+
+    "RowNum": 1,
+
+    "Type": "To",
+
+    "TermID": 2,
+
+    "ShipmentDate": "2020-04-25T17:00:00",
+
+    "IsCrossShipperShipment": 0,
+
+    "IsDemoMode": false,
+
+    "TypeofEODM": 1,
+
+    "EODMTypeTitle": "Auto EODM at 1 PM",
+
+    "TotalRowCount": 2,
+
+    "MultiLabels": null
+
+  }]
+
+}
+
+
+
+
+API  : ExecuteShipmentsEODM
+
+Method Type : POST
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/ExecuteShipmentsEODM
+
+
+This api method will generate manifest for requested shipments. You will need to pass shipmentids in the post request body. This shipment ids must be same thse you got from ‘GetAllPendingEODMShipments’ api method.
+
+
+Sample POST Json Body
+
+
+{
+
+   ShipmentIds : [ 12345, 111111, 222222, 333333  ]
+
+}
+
+
+Request Parameters
+
+
+
+Field
+
+Data type
+
+Description
+
+ShipmentIds
+
+Array of Integer values
+
+Array of ShipmentId integer values.
+
+
+
+SAMPLE RESPONSE
+
+
+{
+
+  "Success": true,
+
+  "Data": {
+
+    "Shipments": [{
+
+      "ShipmentId": 1111111,
+
+      "Message": null,
+
+      "IsManifestGenerated": true
+
+    }],
+
+    "ManifestFile": "https://api.sandbox.smarttshipping.ca/Home/ShowBOLPdf/CPManifest10001836917_AutoM"
+
+  }
+
+}
+
+
+
+SAMPLE ERROR RESPONSE
+
+
+{
+
+  "Success": false,
+
+  "Data": {
+
+    "Shipments": [],
+
+    "ManifestFile": null
+
+  },
+
+  "Message": "System is unable to generate Manifest. Please retry or contact the support team."
+
+}
+
+
+
+Fields
+
+Data Type
+
+Description
+
+Success
+
+Boolean
+
+Returns status of eodm process
+
+Data
+
+Complex Type
+
+Contains shipment wise response.
+
+Sometimes multiple manifests are generated based on different types of carrier service selections.
+
+“Data” complex type fields
+
+Shipments
+
+Array of Complex object
+
+ShipmentId
+IsManifestGenerated
+Message
+Contains shipment wise information.
+
+ManifestFile
+
+String
+
+Url path to download manifest file.
+
+
+
+
+
+Message
+
+string
+
+Returns when there is failure in EODM process.
+
+
+
+
+
+
+API  : GetAllCarrierServiceOptions
+
+Method Type : GET
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetAllCarrierServiceOptions
+
+
+This api method will return a list of all available carrier services. It has an “IsSelected” field which can be “true” if you have saved preferred carrier services in “SaveCarrierServiceOptionsSetting”.
+
+
+This method is useful for Checkout page rates display features. If Merchant wants to display only selected carrier services on the Checkout page then they can select only a few from the above return list and Save selection using the “SaveCarrierServiceOptionsSetting” api method.
+
+
+For e.g. Merchant wants to display only  “Loomis Ground” and “Purolator Ground” options at the Checkout page.
+
+You can give options of all carrier services using the  “GetAllCarrierServiceOptions” api method.
+
+Once Merchants make selections, you can save those using the  “SaveCarrierServiceOptionsSetting” api method. So that, SMARTT api will calculate rates for only selected carrier services when you call  “GetCarrierRatesCheckoutPage”  
+
+
+
+Response
+
+
+{
+
+  "Success": true,
+
+  "Data": [{
+
+    "ServiceProductName": "Loomis Ground",
+
+    "ServiceProductKey": "DD",
+
+    "CarrierName": "LOOMIS",
+
+    "CarrierId": 2801,
+
+    "IsSelected": false
+
+  }, {
+
+    "ServiceProductName": "Loomis Express 18:00",
+
+    "ServiceProductKey": "DE",
+
+    "CarrierName": "LOOMIS",
+
+    "CarrierId": 2801,
+
+    "IsSelected": false
+
+  }, {
+
+    "ServiceProductName": "Purolator Express",
+
+    "ServiceProductKey": "PurolatorExpress",
+
+    "CarrierName": "PUROLATOR",
+
+    "CarrierId": 2599,
+
+    "IsSelected": true
+
+  }, {
+
+    "ServiceProductName": "PurolatorExpress9AM",
+
+    "ServiceProductKey": "PurolatorExpress9AM",
+
+    "CarrierName": "PUROLATOR",
+
+    "CarrierId": 2599,
+
+    "IsSelected": false
+
+  }
+
+  . . . .
+
+}
+
+
+
+
+API  : SaveCarrierServiceOptionsSetting
+
+Method Type : POST
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/SaveCarrierServiceOptionsSetting
+
+
+This api method will save carrier services selections for that account. This method accepts an array of objects, same objects which returned from “GetAllCarrierServiceOptions” method.
+
+These selections are used for Checkout page rates only.
+So that it can return only selected carrier services rates for “GetCarrierRatesCheckoutPage” api method.
+
+
+You need to pass objects with “IsSelected” as “true” only.
+
+
+Below is a sample json request example.  Suppose Merchant wants to display only 3 possible options at their checkout page as shipping rates.
+Example is using 3 options - Loomis Ground, Loomis Express 18:00, Purolator Express.
+
+All fields are mandatory as displayed in the example request below.  
+
+
+You must pass all selected options while calling this method. Each time this save will override all previously saved options.
+Request Json body:
+
+
+[
+
+        {
+
+            "ServiceProductName":"Loomis Ground",
+
+            "ServiceProductKey":"DD",
+
+            "CarrierName":"LOOMIS",
+
+            "CarrierId":2801,
+
+            "IsSelected":true
+
+        },
+
+        {
+
+            "ServiceProductName":"Loomis Express 18:00",
+
+            "ServiceProductKey":"DE",
+
+            "CarrierName":"LOOMIS",
+
+            "CarrierId":2801,
+
+            "IsSelected":true
+
+        },
+
+        {
+
+              "ServiceProductName": "Purolator Express",
+
+              "ServiceProductKey": "PurolatorExpress",
+
+              "CarrierName": "PUROLATOR",
+
+              "CarrierId": 2599,
+
+              "IsSelected": true
+
+       }
+
+ ]
+
+
+Response : Success case as below.    
+
+
+{
+
+   "Success": true
+
+}
+
+
+
+Failure case.
+
+
+
+{
+
+   "Success": false,
+
+   “ErrorMessage” : “A reason of failure”
+
+}
+
+
+
+
+
+API  : GetCarrierRatesCheckoutPage
+
+Method Type : POST
+
+Request Header : apikey
+
+Url-https://api.smarttshipping.ca/api/carrierapi/GetCarrierRatesCheckoutPage
+
+
+Detail:-
+
+This api method is SAME as “GetCarrierRates” except that result rates are filtered based on preferred carrier services. As the name suggests, this method is useful for Checkout page rates, and only if you have used  “GetAllCarrierServiceOptions” and “SaveCarrierServiceOptionsSetting” api.
+
+
+The carrier services option saved using SaveCarrierServiceOptionsSetting are used for this method. So that you can have a quick response and only rates for carrier services which you saved.
+
+
+
+
+
+API  : ImportShipment
+
+Method Type : POST
+
+Request Header : apikey
+
+Url :  https://api.smarttshipping.ca/api/carrierapi/ImportShipment
+
+
+This method is used to import shipment into the SMARTT Shipping system.
+Shipment inserted using this WILL NOT DISPATCH TRUCKS. This is just to insert completed shipment data from any 3rd party system into your account’s Shipments list. So that you can access them as a historical list.  
+
+
+Request Parameters :
+
+
+Header :
+
+    1. apikey =  944DB72F-ED13-4EBD-9B43-88CBE847BAE2
+
+
+
+INPUT PARAMETERS
+
+Name
+
+Type
+
+Required
+
+ShipmentCustomers
+
+Complex Type ShipmentCustomer
+
+
+CustomerId
+
+int
+
+optional  - If passed 0 then new AddressBook(Customer) entry will be created.
+
+Name
+
+string
+
+Required if CustomerId = 0,
+Max 100 characters limit
+
+CityId
+
+int
+
+Conditional - if value is 0 then next field “City” is mandatory.
+Priority is CityId then City. Pass either one.
+
+City
+
+string
+
+Optional - Considered if CityId is 0 or Invalid.
+It will return an error if it does not match the exact city in SMARTT.
+
+Email
+
+string
+
+Required if CustomerId = 0, Max 500 limit
+
+CountryId
+
+string
+
+Required if CustomerId = 0, Accepted values are 1 for Canada and 2 for United States.
+
+Country
+
+string
+
+Either CountryID or Country. Accepted values are  Canada or United States.
+
+StateId
+
+string
+
+Required if CustomerId = 0.
+
+State
+
+string
+
+Either StateId or State. Accepted values are 2 character state-code. For e.g. AB, ON, BC
+
+Phone
+
+string
+
+Required if CustomerId = 0, Length 10 char
+
+Address
+
+string
+
+Required if CustomerId = 0, Max 100 limit
+
+PostalCode
+
+string
+
+Required if CustomerId = 0, Max 7 and Min 5
+
+IsBillTo
+
+bool
+
+Yes
+
+Note :
+
+We are checking only in Third Party when we have TermId =  9,10
+
+We check only the value if IsBillTO = true (means Customer will be use as BillToCustomer.)
+
+IsShipFrom
+
+bool
+
+Yes
+
+Note :
+
+We are checking only in Third Party when we have TermId =  6,10
+
+We check only the value if IsShipfrom = true (means Customer will be use as shipment shipper.)
+
+ShipmentItems
+
+Complex Type ShipmentItems
+
+
+Quantity
+
+int
+
+Yes ,Min 1 value
+
+Width
+
+int
+
+Yes ,Min 1 value
+
+Length
+
+int
+
+Yes  ,Min 1 value
+
+Height
+
+Int
+
+Yes ,Min 1 value
+
+Weight
+
+int
+
+Yes , Min 1 value
+
+PackageId
+
+int
+
+Yes . Either pass correct PackageId or  
+
+any package name
+
+PackageName
+
+string
+
+Any package name. Either PackageID or PackageName.
+
+ProductId
+
+Int
+
+Yes
+
+ProductName
+
+
+Any name for the shipment item.  Either ProductId or Product name.
+
+IsDangerous
+
+bool
+
+optional
+
+Cubic
+
+
+int
+
+Optional
+
+Note-
+
+We are checking only  when we have IsCubic=  True
+
+
+ShipmentContainsDGItems
+
+Complex Type ShipmentContainsDGItems
+
+Yes (if IsDangerous=true)
+
+DGProductID
+
+Int
+
+Yes (if IsDangerous=true)
+
+DGWeight
+
+Double
+
+Yes (if IsDangerous=true)
+
+Weight And Measure Unit
+
+
+
+IsImperial
+
+bool
+
+Yes
+
+
+Note: If IsImperial=true then Weightunit =lb and Measureunit =inches otherwise Weightunit =kg and
+
+Measureunit =cms
+
+IsCubic
+
+bool
+
+optional.
+
+FrieghtCharges
+
+
+
+TermId
+
+Int
+
+Yes,     Accepted values (2,3,4,5,6,9,10)
+
+
+TermID and Term name as below.
+
+2 =        CSS Bills My Company Discounted Rates
+
+
+3 =        CSS Bills My Customer
+
+
+4 =        Regular Prepaid: Carrier Bills Shipper Regular Rates/Terms
+
+
+5 =        Regular Collect: Carrier Bills Consignee Regular Rates/Terms
+
+
+6 =        3rd Party: CSS Bills My Company Discounted Rates (I am neither The Shipper Nor The Consignee)
+
+
+9 =        3rd Party: CSS Bills The 3rd Party Specified In Bill To Box
+
+
+10 =        Regular 3rd Party: Carrier Bills The 3rd Party Specified In Bill To Box
+
+
+ShipmentType
+
+
+
+ShipmentTypeId
+
+Int
+
+Yes  Accepted values (1= Outbound ,2 = Inbound, 3 = Third Party)
+
+Other Information
+
+
+
+PONumber
+
+string
+
+optional  (Max length 50 characters)
+
+ReferenceNumber
+
+string
+
+optional (Max length 50 characters)
+
+ShipToAttnOf
+
+string
+
+optional (Max length 50 characters)
+
+ShipmentDate
+
+DateTime
+
+Yes
+
+ShipmentTime
+
+DateTime
+
+Yes
+
+SpecialInstruction
+
+string
+
+optional (Max length 100 characters)
+
+DriverInstructions
+
+string
+
+optional  (Max length 100 characters)
+
+
+DgClassId
+
+Int
+
+Required only DG Shipm
+
+ent
+
+Valid Values are:-(1,2,3,4,5)
+
+IsNotify
+
+Bool
+
+If IsNotify = true then consignee get Email.
+
+DeclaredValue
+
+Decimal
+
+optional
+
+SaturdayDelivery
+
+Bool
+
+optional
+
+NoSignatureRequired
+
+Bool
+
+optional
+
+ResidentialSignature
+
+Bool
+
+optional
+
+IsReturnShipment
+
+Bool
+
+optional
+
+SpecialHandling
+
+Bool
+
+optional
+
+DirectDelivery
+
+Bool
+
+optional
+
+CarrierQuoteNumber
+
+String
+
+Optional. Max length 15 characters
+
+Fragile
+
+Bool
+
+optional
+
+BOLFileData
+
+string
+
+Optional.
+Base64 encoded pdf type file data.
+This should be your label or BOL pdf.
+
+If not passed then Smartt shipping system will generate BOL while accessing Reprint button.  
+
+
+International Information
+
+
+
+
+ImportExportType
+
+String  
+
+Required for international shipment
+
+Valid Values:
+
+1-Permanent
+
+2-Temporary
+
+3-Repair
+
+4-Return
+
+
+CustomsBrokerName
+
+
+string
+
+Required for international shipment
+
+
+ImporterOfRecordName
+
+
+String
+
+Required for international shipment
+
+
+International Shipment Items
+
+
+
+Array of InternationalShipmentItems
+
+
+Required for international shipment
+
+
+PackageName
+
+
+
+string
+
+
+Yes  (Max length 100 characters)
+
+
+
+ProductName
+
+
+
+string
+
+
+Yes  (Max length 100 characters)
+
+
+
+Quantity
+
+
+
+int
+
+
+yes
+
+
+Price
+
+
+
+decimal
+
+
+yes
+
+
+TariffCode
+
+
+
+string
+
+
+yes (Max length 30 characters)
+
+
+
+Currency
+
+
+
+String
+
+
+
+Yes  (Max length 10 characters)
+
+
+
+CountryOfManufacture
+
+
+
+string
+
+
+yes
+
+Regular Shipment
+
+
+
+
+
+APICarrierAccountNumber
+
+String
+
+Required for API Account Number  for regular shipment.
+
+
+NOTE:Regular Shipment means that TermId will be  4,5 or 10
+
+Services
+
+
+Complex Type
+
+Services Array
+
+
+ServiceId
+
+int
+
+
+IsSelected
+
+bool
+
+Note: If IsSelected= true then show those carries which support this service
+
+SelectedCarrier
+
+
+Complex Type
+
+
+CarrierName
+
+string
+
+Required. Any carrier name.
+
+Max Length 200 characters
+
+
+
+Price
+
+double
+
+Yes  (But not required for regular type  shipment)
+
+
+TransitDays
+
+string
+
+Yes (But not required for regular type  shipment)
+
+
+ServiceName
+
+string
+
+Yes
+
+ServiceCode
+
+string
+
+Yes
+
+Attachments
+
+Complex Type
+
+Attachement Array
+
+No
+
+FileName
+
+string
+
+Yes
+
+
+FileData
+
+string
+
+Yes
+
+Note :
+
+FileData should be based on Base64String pdf string.
+
+
+Response Parameter-
+
+
+Name
+
+Type
+
+Description
+
+Success
+
+bool
+
+true or false.   frue means operation is successful . false response will have a Message field with reason.
+
+ShipmentResponse
+
+
+
+AccountId
+
+Int
+
+Account Id will be smart shipperId
+
+ShipperName
+
+string
+
+ShipperName will be Smart ShipperName
+
+CarrierName
+
+string
+
+Selected carrier name
+
+TrackingNumber
+
+string
+
+TrackingNumber will be smart tracking no.
+
+TransitDays
+
+string
+
+Shipment complete within days.
+
+Quantity
+
+int
+
+Shipment total quantity
+
+ShipmentWeight
+
+int
+
+Shipment total weight
+
+SmarttBLNumber
+
+string
+
+SmarttBLNumber will be BOL Number of shipment
+
+ReferenceNumber
+
+string
+
+Reference number will be show on Bol.
+
+PO
+
+string
+
+PO number will be show on Bol.
+
+ShipmentDate
+
+datetime
+
+Date of shipment
+
+PickUpNumber
+
+string
+
+
+BolPath
+
+string
+
+Shipment Bol path
+
+ShipmentCustomerId
+
+int
+
+
+ShipmentShipperId
+
+Int
+
+
+TrackingUrl
+
+String
+
+Carrier’s tracking URL including tracking number.
+
+
+
+API Request Sample
+
+
+{
+
+    "IsImperial": true,
+
+    "ShipmentItems": [{
+
+        "Quantity": 1,
+
+        "Width": 20,
+
+        "Length": 10,
+
+        "Height": 20,
+
+        "Weight": 2,
+
+        "PackageName": "Box",
+
+        "ProductName": "greeting cards",
+
+        "IsStackable": true,
+
+        "IsDangerous": false,
+
+        "ShipmentContainsDGItems": null
+
+    }],
+
+    "TermId": 6,
+
+    "ShipmentCustomers": [{
+
+            "CustomerId": 0,
+
+            "Name": "test consignee",
+
+            "City": "Calgary",
+
+            "Country": "Canada",
+
+            "State": "AB",
+
+            "Email": "test@sannket.com",
+
+            "Phone": "6666668787",
+
+            "Address": "23 avene",
+
+            "PostalCode": "t1y1a1",
+
+            "IsShipFrom": false,
+
+            "IsBillTo": false
+
+        },
+
+        {
+
+            "CustomerId": 70046,
+
+            "Name": "Canada Calgary Warehouse",
+
+            "City": "CALGARY",
+
+            "CityId": 21,
+
+            "CountryId": 1,
+
+            "StateId": 1,
+
+            "Email": "sanket972528@gmail.com",
+
+            "Country": "Canada",
+
+            "State": "AB",
+
+            "Phone": "6777777777",
+
+            "Address": "56 Avenue Southeast ",
+
+            "PostalCode": "T1Y 1A1",
+
+            "IsShipFrom": true,
+
+            "IsBillTo": false
+
+        }
+
+    ],
+
+    "Services": null,
+
+    "ShipmentTypeId": 3,
+
+    "Fragile": false,
+
+    "SaturdayDelivery": false,
+
+    "NoSignatureRequired": false,
+
+    "ResidentialSignature": true,
+
+    "SpecialHandling": false,
+
+    "IsReturnShipment": false,
+
+    "DeclaredValue": 0,
+
+    "DropOff": false,
+
+    "RateResultTypeId": null,
+
+    "SelectedCarrier": {
+
+        "CarrierName": "PUROLATOR",
+
+        "TransitDays": "1",
+
+        "ServiceName": "Purolator Ground",
+
+        "Price": 45.31,
+
+        "APIRatesEnabled": true,
+
+        "APIDocumentEnabled": true,
+
+        "APIDispatchEnabled": true,
+
+        "IsPriceInUsd": false,
+
+        "PickupAvailableFromDate": "2021-01-06",
+
+        "Message": null
+
+    },
+
+    "ShipmentDate": "2021-01-03T10:00:00",
+
+    "ShipmentTime": "2021-01-03T14:00:00",
+
+    "ReferenceNumber": "any ref value here",
+
+    "PONumber": "order identifier here",
+
+    "InternationalShipmentItems": null,
+
+    "BOLFileData": "JVBERi0xLj......for-example-purpose--....3CiUlRU9GCg=="
+
+}
+
+
+
+
+API RESPONSE.
+
+
+Success case.
+
+1.)
+
+
+{
+
+   "Success": true,
+
+   "Message": "This shipment successfully imported.",
+
+   "ShipmentResponse":    {
+
+      "AccountId": 302,
+
+      "ShipmentId": 126356,
+
+      "ShipperName": "CALAGARY WAREHOUSE",
+
+      "CarrierName": null,
+
+      "ServiceName": null,
+
+      "TrackingNumber": null,
+
+      "TransitDays": null,
+
+      "Quantity": 1,
+
+      "ShipmentWeight": 2,
+
+      "SmarttBLNumber": null,
+
+      "ReferenceNumber": "ANY REF VALUE HERE",
+
+      "PO": "ORDER IDENTIFIER HERE",
+
+      "ShipmentDate": null,
+
+      "BolPath": null,
+
+      "ShipmentGuid": "1f5c4071-9cdf-47fa-a509-61350e55ec66",
+
+      "PickUpNumber": null,
+
+      "ShipmentCustomerId": 75970,
+
+      "ShipmentShipperId": 70046,
+
+      "TrackingUrl": null
+
+   }
+
+}
+
+
+
+2.) Failure case. For e.g. Wrong carrier name or carrier id passing.
+
+
+{
+
+   "Success": false,
+
+   "Message": "Please choose any carrier."
+
+}
+
+
+
+
+
+

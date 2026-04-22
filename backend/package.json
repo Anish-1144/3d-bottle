@@ -1,0 +1,34 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "check-db": "node scripts/check-db.js",
+    "seed-admin": "node scripts/seed-admin.js",
+    "migrate-s3": "node scripts/migrate-images-to-s3.js",
+    "create-indexes": "node scripts/create-indexes.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.985.0",
+    "axios": "^1.7.9",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.1.5",
+    "morgan": "^1.10.1",
+    "nodemailer": "^7.0.13",
+    "nodemon": "^3.1.11",
+    "pdfkit": "^0.17.2",
+    "sharp": "^0.34.5",
+    "stripe": "^20.3.1"
+  }
+}

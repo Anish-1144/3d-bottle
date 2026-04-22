@@ -1,0 +1,27 @@
+Anish@DESKTOP-9IDEM8P MINGW64 ~/Desktop/nineXfold/e-commers (cart-email-automation)      
+$ curl -X POST http://localhost:5000/api/shipping/package      -H "Content-Type: applicat
+ion/json"      -d '{"PackageId": 0, "PackageName": "labelBottle Box"}'
+{"Success":true,"Package":{"PackageID":37180,"ShipperID":4946,"PackageTypeName":"LABELBOTTLE BOX","DateAdded":"2026-02-19T10:06:28.543","DateEdited":"0001-01-01T00:00:00","IsActive":true,"IsDefaultPackageType":false,"CarrierId":null,"Width":null,"Length":null,"Height":null,"IsCourier":false,"MaxWeight":null}}
+
+
+-----------
+Anish@DESKTOP-9IDEM8P MINGW64 ~/Desktop/nineXfold/e-commers (cart-email-automation)      
+$  curl -X POST http://localhost:5000/api/shipping/product \
+     -H "Content-Type: application/json" \
+     -d '{"ProductID": 0, "ProductName": "Custom Label Bottle", "IsDangerous": false, "IsShipToFromUSA": true}'
+{"Success":true,"Product":{"Success":true,"Message":"Product added successfully .","Data":{"ProductID":77593,"ShipperID":4946,"ProductName":"CUSTOM LABEL BOTTLE","IsDangerous":false,"IsShipToFromUSA":true,"DGClass":null,"DGClassSuffix":null,"DGGroup":null,"DGNumber":null,"NMFCNumber":"","NMFCClass":"","EmergencyPhoneNumber":null,"SubsidiaryClass":null,"IsActive":true}}}
+Anish@DESKTOP-9IDEM8P MINGW64 ~/Desktop/nineXfold/e-commers (cart-email-automation)      
+$-------------------------------------------------------
+
+
+
+
+$ curl -X POST http://localhost:5000/api/shipping/package      -H "Content-Type: application/json"      -d '{"PackageId": 0, "PackageName": "labelBottle Box"}'
+{"Success":true,"Package":{"PackageID":9313,"ShipperID":1569,"PackageTypeName":"LABELBOTTLE BOX","DateAdded":"2026-02-19T12:29:37.293","DateEdited":"0001-01-01T00:00:00","IsActive":true,"IsDefaultPackageType":false,"CarrierId":null,"Width":null,"Length":null,"Height":null,"IsCourier":false,"MaxWeight":null}}
+
+
+Anish@DESKTOP-9IDEM8P MINGW64 ~/Desktop/nineXfold/e-commers (cart-email-automation)      
+$  curl -X POST http://localhost:5000/api/shipping/product \
+     -H "Content-Type: application/json" \
+     -d '{"ProductID": 0, "ProductName": "Custom Label Bottle", "IsDangerous": false, "IsShipToFromUSA": true}'
+{"Success":true,"Product":{"ProductID":11959,"ShipperID":1569,"ProductName":"CUSTOM LABEL BOTTLE","IsDangerous":false,"IsShipToFromUSA":true,"DGClass":null,"DGClassSuffix":null,"DGGroup":null,"DGNumber":null,"NMFCNumber":"","NMFCClass":"","EmergencyPhoneNumber":null,"SubsidiaryClass":null,"IsActive":true},"ProductID":11959}
